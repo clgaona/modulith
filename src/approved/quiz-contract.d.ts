@@ -20,6 +20,9 @@ export interface CustomAnswers {
   socialBathrooms: number | null;
   parking: number | null;
   areaM2: number | null;
+  socialHeight: 'normal' | 'double' | null;
+  kitchen: 'independent' | 'open_island' | null;
+  entertainment: boolean | null;
   exterior: ExteriorPreference;
   otherSpaces: string;
 }
@@ -58,6 +61,9 @@ export interface HouseProgram {
   bathrooms: { private: number | null; social: number | null };
   shared_spaces: SharedSpace[];
   double_height_social: boolean | null;
+  social_height: 'normal' | 'double' | null;
+  kitchen_layout: 'independent' | 'open_island' | null;
+  entertainment: boolean | null;
   other_requested_spaces: string;
   parking: { requested_count: number | null; area_m2: null; included_in_investment_reference: null };
   exterior_spaces: Array<{
@@ -85,7 +91,7 @@ export interface HouseBrief {
     convention: 'habitable-covered-v1';
     habitable_covered_m2: number | null;
     reference_range_m2: [number, number] | null;
-    source: 'collection_reference' | 'user_declared' | 'unspecified';
+    source: 'collection_reference' | 'pending_estimation';
     excluded_components: ['open_terraces', 'outdoor_decks', 'parking', 'double_height_void_second_surface'];
   };
   preferences: { style: Style; materials: MaterialSelection; finish_specification: null };

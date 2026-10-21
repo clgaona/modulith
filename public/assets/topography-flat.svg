@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" role="img" aria-labelledby="title">
+  <title id="title">Perfil de terreno plano</title>
+  <path d="M12 64H228V104H12Z" fill="#a8b595" fill-opacity=".16"/>
+  <path d="M12 64H228" fill="none" stroke="#d5dfc4" stroke-width="3" stroke-linecap="round"/>
+  <path d="M12 104H228M28 80H56M83 90H111M143 80H171M190 92H218" fill="none" stroke="#8b9c80" stroke-width="1"/>
+</svg>

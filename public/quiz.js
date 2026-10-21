@@ -66,21 +66,66 @@
     const parts = [program.bedrooms === null ? 'Habitaciones por definir' : `${program.bedrooms} ${program.bedrooms === 1 ? 'habitación' : 'habitaciones'}`, program.study === null ? 'Estudio por definir' : program.study ? 'con estudio' : 'sin estudio', program.bathrooms.private === null ? 'Baños privados por definir' : `${program.bathrooms.private} ${program.bathrooms.private === 1 ? 'baño privado' : 'baños privados'}`, program.bathrooms.social === null ? 'Baños sociales por definir' : `${program.bathrooms.social} baño${program.bathrooms.social === 1 ? '' : 's'} social${program.bathrooms.social === 1 ? '' : 'es'}`];
     summary.textContent = parts.join(' · ');
   }
+  function quantityField(key, title) {
+    const { min, max } = domain.customLimits[key];
+    const field = node('div', undefined, 'quiz-custom-field quiz-counter-field');
+    const label = node('div', undefined, 'quiz-counter-label');
+    label.id = `quiz-custom-${key}-label`;
+    label.append(node('span', title), node('small', `${min}–${max}`));
+    const controls = node('div', undefined, 'quiz-counter');
+    controls.setAttribute('role', 'group');
+    controls.setAttribute('aria-labelledby', label.id);
+    const decrease = node('button', '−');
+    const increase = node('button', '+');
+    const output = node('output');
+    output.id = `quiz-custom-${key}`;
+    output.setAttribute('aria-live', 'polite');
+    for (const [button, action, direction] of [[decrease, 'Disminuir', -1], [increase, 'Aumentar', 1]]) {
+      button.type = 'button';
+      button.setAttribute('aria-label', `${action} ${title.toLowerCase()}`);
+      button.addEventListener('click', () => {
+        answers = domain.adjustCustomCount(answers, key, direction);
+        refresh();
+        byId('quiz-question-error').hidden = true;
+        updateProgramSummary();
+      });
+    }
+    function refresh() {
+      const value = answers.custom[key];
+      output.textContent = value === null ? 'Por definir' : String(value);
+      output.classList.toggle('is-pending', value === null);
+      decrease.disabled = value === null || value <= min;
+      increase.disabled = value !== null && value >= max;
+    }
+    refresh();
+    controls.append(decrease, output, increase);
+    field.append(label, controls);
+    return field;
+  }
+  function preferenceField(key, title, values) {
+    const field = node('fieldset', undefined, 'quiz-custom-choice');
+    field.append(node('legend', title));
+    const choices = node('div');
+    for (const [value, text] of values) {
+      const label = node('label');
+      const input = node('input');
+      Object.assign(input, { type: 'radio', name: `custom-${key}`, value: String(value), checked: answers.custom[key] === value });
+      input.addEventListener('change', () => { answers.custom[key] = value; updateProgramSummary(); });
+      label.append(input, node('span', text));
+      choices.append(label);
+    }
+    field.append(choices);
+    return field;
+  }
   function renderProgram(question, options) {
     if (question.custom) {
-      const fields = [['levels', 'Niveles', 1, 99], ['bedrooms', 'Habitaciones', 1, 99], ['privateBathrooms', 'Baños privados', 0, 99], ['socialBathrooms', 'Baños sociales', 0, 99], ['parking', 'Parqueaderos', 0, 99], ['areaM2', 'Área habitable cubierta (m²)', 1, 100000]];
-      fields.forEach(([key, title, min, max]) => {
-        const field = node('div', undefined, 'quiz-custom-field');
-        const label = node('label', title);
-        label.htmlFor = `quiz-custom-${key}`;
-        const input = node('input');
-        Object.assign(input, { id: label.htmlFor, name: key, type: 'number', min, max, step: key === 'areaM2' ? 'any' : '1', value: answers.custom[key] ?? '', placeholder: 'Por definir', inputMode: key === 'areaM2' ? 'decimal' : 'numeric' });
-        input.setAttribute('aria-describedby', 'quiz-question-hint quiz-question-error');
-        input.addEventListener('input', () => { answers.custom[key] = input.value === '' ? null : Number(input.value); byId('quiz-question-error').hidden = true; updateProgramSummary(); });
-        field.append(label, input);
-        options.append(field);
-      });
-      options.append(selectField('custom-study', '¿Quieres un estudio?', [['', 'Por definir'], ['yes', 'Sí'], ['no', 'No']], answers.custom.study === null ? '' : answers.custom.study ? 'yes' : 'no', value => { answers.custom.study = value === '' ? null : value === 'yes'; }, true));
+      for (const [key, title] of [['levels', 'Niveles'], ['bedrooms', 'Habitaciones'], ['privateBathrooms', 'Baños privados'], ['socialBathrooms', 'Baños sociales'], ['parking', 'Parqueaderos']]) options.append(quantityField(key, title));
+      options.append(
+        preferenceField('socialHeight', 'Salón-comedor', [['normal', 'Altura normal'], ['double', 'Doble altura']]),
+        preferenceField('kitchen', 'Cocina', [['independent', 'Independiente'], ['open_island', 'Abierta con isla']]),
+        preferenceField('entertainment', 'Centro de entretenimiento', [[true, 'Sí'], [false, 'No']]),
+        preferenceField('study', 'Estudio', [[true, 'Sí'], [false, 'No']])
+      );
       options.append(selectField('custom-exterior', 'Espacios exteriores', [['unknown', 'Por definir'], ['none', 'No por ahora'], ['terrace', 'Terraza'], ['deck', 'Deck'], ['both', 'Terraza y deck']], answers.custom.exterior, value => { answers.custom.exterior = value; }, true));
       const field = node('div', undefined, 'quiz-form-field quiz-custom-notes');
       const label = node('label', 'Otros espacios que tienes en mente (opcional)');
@@ -90,7 +135,6 @@
       input.addEventListener('input', () => { answers.custom.otherSpaces = input.value; });
       field.append(label, input);
       options.append(field);
-      options.append(node('p', 'El área habitable cubierta no suma decks, terrazas abiertas, parqueaderos ni vacíos de doble altura.', 'quiz-reference-note'));
     } else {
       question.groups.forEach(group => options.append(selectField(group.key, group.title, [['', 'Elige una opción'], ...group.options], answers[group.key], value => { answers[group.key] = group.key === 'levels' ? (value ? Number(value) : null) : value; })));
     }
@@ -161,15 +205,20 @@
           input.setAttribute('aria-labelledby', title.id);
           input.setAttribute('aria-describedby', `${description.id} ${question.multiple ? 'quiz-material-hint ' : ''}quiz-question-error`);
           const image = node('img', undefined, 'quiz-option-image');
-          Object.assign(image, { src: `assets/${reference.image}.webp`, alt: '', width: 432, height: 288, decoding: 'async' });
-          image.srcset = `assets/${reference.image}-small.webp 256w, assets/${reference.image}.webp 432w`;
-          image.sizes = '(max-width: 700px) 116px, 216px';
+          if (reference.vector) {
+            label.classList.add('quiz-option-topography');
+            Object.assign(image, { src: `assets/${reference.vector}.svg`, alt: '', width: 240, height: 120, decoding: 'async' });
+          } else {
+            Object.assign(image, { src: `assets/${reference.image}.webp`, alt: '', width: 432, height: 288, decoding: 'async' });
+            image.srcset = `assets/${reference.image}-small.webp 256w, assets/${reference.image}.webp 432w`;
+            image.sizes = '(max-width: 700px) 116px, 216px';
+          }
           copy.append(title, description);
           label.append(input, copy, image);
         } else label.append(input, node('span', text));
         options.append(label);
       });
-      if (question.options.some(option => option[2])) options.append(node('p', 'Referencias conceptuales generadas con IA, no obras de Modulith.', 'quiz-reference-note'));
+      if (question.options.some(option => option[2]?.image)) options.append(node('p', 'Referencias conceptuales generadas con IA, no obras de Modulith.', 'quiz-reference-note'));
     }
     const backLabel = index === 0 ? 'Volver a las colecciones' : 'Pregunta anterior';
     byId('quiz-back').setAttribute('aria-label', backLabel);
@@ -283,6 +332,16 @@
     byId('quiz-submit-status').textContent = '';
     byId('quiz-submit-error').textContent = response.code === 'disabled' ? 'El formulario aún no recibe solicitudes. No se han enviado ni guardado tus datos.' : 'El envío no está disponible. Puedes volver a tu síntesis.';
     byId('quiz-submit-error').hidden = false;
+  });
+  section.querySelectorAll('[data-collection-visual]').forEach(figure => {
+    const image = figure.querySelector('img');
+    const asset = config.collectionVisuals?.[figure.dataset.collectionVisual];
+    const localAsset = value => typeof value === 'string' && /^\/assets\/[a-z0-9-]+\.webp$/.test(value);
+    image.addEventListener('error', () => { image.hidden = true; figure.querySelector('.collection-image-fallback').hidden = false; });
+    if (localAsset(asset?.src) && localAsset(asset?.smallSrc)) {
+      image.srcset = `${asset.smallSrc} 768w, ${asset.src} 1536w`;
+      image.src = asset.src;
+    }
   });
   byId('quiz-application').hidden = false;
   byId('quiz-fallback').hidden = true;

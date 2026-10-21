@@ -34,7 +34,7 @@ test('Astro renders the approved body unchanged, without old homepage styles', (
 });
 
 test('all migrated scripts, styles and assets remain byte-identical in source and dist', () => {
-  assert.equal(manifest.files.length, 65);
+  assert.equal(manifest.files.length, 76);
   for (const file of manifest.files) for (const folder of ['public', 'dist']) {
     const bytes = readFileSync(join(process.cwd(), folder, file.path));
     assert.equal(bytes.length, file.bytes, `${folder}/${file.path}: size`);

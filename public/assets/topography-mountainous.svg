@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" role="img" aria-labelledby="title">
+  <title id="title">Perfil de terreno montañoso</title>
+  <path d="M12 91L60 38L89 70L137 21L184 76L211 49L228 78V104H12Z" fill="#a8b595" fill-opacity=".16"/>
+  <path d="M12 91L60 38L89 70L137 21L184 76L211 49L228 78" fill="none" stroke="#d5dfc4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12 104H228M48 85H72M113 83H145M161 91H188M193 86H215" fill="none" stroke="#8b9c80" stroke-width="1"/>
+</svg>

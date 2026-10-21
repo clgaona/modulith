@@ -10,12 +10,22 @@
     custom: { name: 'A tu medida', levels: [], areaRange: null, investmentRange: null, spaces: [], doubleHeight: null }
   };
   const timingOptions = [['soon', 'Lo antes posible'], ['3_6', 'En 3 a 6 meses'], ['6_12', 'En 6 a 12 meses'], ['later', 'Más adelante']];
+  const customLimits = Object.freeze({
+    levels: { min: 1, max: 4 }, bedrooms: { min: 1, max: 10 },
+    privateBathrooms: { min: 0, max: 12 }, socialBathrooms: { min: 0, max: 6 }, parking: { min: 0, max: 8 }
+  });
   const questions = [
     { key: 'intent', title: '¿Qué te gustaría hacer?', options: [['design_build', 'Diseñar y construir mi casa'], ['have_design', 'Avanzar con un diseño que ya tengo'], ['find_land', 'Encontrar el lote para mi casa'], ['explore', 'Explorar posibilidades antes de decidir']] },
     { key: 'land', title: '¿Ya tienes el lote?', options: [['owned', 'Sí, ya es mío'], ['buying', 'Estoy por comprarlo'], ['searching', 'Lo estoy buscando'], ['none', 'Aún no he empezado a buscar']] },
     { key: 'location', title: '¿Dónde estaría el proyecto?' },
     { key: 'design', title: '¿Con qué cuentas para el diseño?', options: [['none', 'Voy a empezar de cero'], ['references', 'Ideas, bocetos o referencias'], ['preliminary', 'Un diseño inicial'], ['advanced', 'Un diseño arquitectónico avanzado']] },
-    { key: 'topography', title: '¿Cómo es el terreno?', hint: 'Cuéntanos cómo lo ves. Esta descripción no reemplaza un estudio del terreno.', options: [['flat', 'Plano'], ['rolling', 'Ondulado'], ['mountainous', 'Montañoso'], ['steep', 'Escarpado'], ['unknown', 'No lo sé']] },
+    { key: 'topography', title: '¿Cómo es el terreno?', hint: 'Cuéntanos cómo lo ves. Esta descripción no reemplaza un estudio del terreno.', options: [
+      ['flat', 'Plano', { description: 'Superficie prácticamente horizontal.', vector: 'topography-flat' }],
+      ['rolling', 'Ondulado', { description: 'Cambios suaves de nivel.', vector: 'topography-rolling' }],
+      ['mountainous', 'Montañoso', { description: 'Relieves y cambios de altura marcados.', vector: 'topography-mountainous' }],
+      ['steep', 'Escarpado', { description: 'Desniveles pronunciados.', vector: 'topography-steep' }],
+      ['unknown', 'No lo sé todavía', { description: 'Aún no conozco bien el terreno.', vector: 'topography-unknown' }]
+    ] },
     { key: 'program', title: '¿Cómo imaginas tu casa?' },
     { key: 'style', title: '¿Qué estilo te atrae más?', options: [
       ['contemporary', 'Contemporáneo', { description: 'Volúmenes definidos, materiales combinados y grandes aperturas.', image: 'quiz-style-contemporary-v4' }],
@@ -32,11 +42,19 @@
       ['unsure', 'Prefiero que el diseño lo defina', { description: 'Dejo abierta la elección. Esta opción se elige sola.', image: 'quiz-material-unsure-v3' }]
     ] }
   ];
-  const blankCustom = () => ({ levels: null, bedrooms: null, study: null, privateBathrooms: null, socialBathrooms: null, parking: null, areaM2: null, exterior: 'unknown', otherSpaces: '' });
+  const blankCustom = () => ({ levels: null, bedrooms: null, study: null, privateBathrooms: null, socialBathrooms: null, parking: null, areaM2: null, socialHeight: null, kitchen: null, entertainment: null, exterior: 'unknown', otherSpaces: '' });
   const blank = () => ({ collection: '', intent: '', land: '', municipality: '', department: '', locationUnknown: false, design: '', topography: '', timing: '', configuration: '', levels: null, custom: blankCustom(), style: '', materials: [] });
   const label = (key, value) => (key === 'timing' ? timingOptions : questions.find(q => q.key === key)?.options)?.find(option => option[0] === value)?.[1] || '';
   const validEnum = (key, value) => Boolean(label(key, value));
   const count = (value, min = 0, max = 99) => Number.isInteger(value) && value >= min && value <= max;
+  function adjustCustomCount(answers, key, direction) {
+    if (answers.collection !== 'custom' || !Object.hasOwn(customLimits, key) || ![-1, 1].includes(direction)) throw new Error('Invalid quantity control');
+    const { min, max } = customLimits[key];
+    const current = answers.custom[key];
+    if (current !== null && !count(current, min, max)) throw new Error('Invalid custom quantity');
+    const next = current === null ? (direction > 0 ? Math.max(min, 1) : min) : current + direction;
+    return { ...answers, custom: { ...answers.custom, [key]: Math.max(min, Math.min(max, next)) } };
+  }
   const placeValid = value => typeof value === 'string' && value.trim().length >= 2 && value.trim().length <= 80 && /\p{L}/u.test(value);
   function selectCollection(answers, collection) {
     if (!Object.hasOwn(collections, collection)) throw new Error('Unknown collection');
@@ -70,12 +88,11 @@
     }
     const custom = answers.custom;
     if (!custom || !['unknown', 'none', 'terrace', 'deck', 'both'].includes(custom.exterior)) return 'Revisa los espacios exteriores.';
-    for (const key of ['levels', 'bedrooms', 'privateBathrooms', 'socialBathrooms', 'parking']) {
-      if (custom[key] !== null && !count(custom[key], ['levels', 'bedrooms'].includes(key) ? 1 : 0)) return 'Usa cantidades enteras válidas o deja el campo por definir.';
+    for (const [key, { min, max }] of Object.entries(customLimits)) {
+      if (custom[key] !== null && !count(custom[key], min, max)) return 'Elige una cantidad dentro de los límites indicados o déjala por definir.';
     }
     if (![null, true, false].includes(custom.study)) return 'Indica si quieres un estudio o déjalo por definir.';
-    if (custom.bedrooms !== null && custom.privateBathrooms !== null && custom.privateBathrooms > custom.bedrooms) return 'Los baños privados no pueden superar las habitaciones. El estudio no añade baño privado.';
-    if (custom.areaM2 !== null && (!Number.isFinite(custom.areaM2) || custom.areaM2 <= 0 || custom.areaM2 > 100000)) return 'Escribe un área habitable positiva o déjala por definir.';
+    if (![null, 'normal', 'double'].includes(custom.socialHeight) || ![null, 'independent', 'open_island'].includes(custom.kitchen) || ![null, true, false].includes(custom.entertainment)) return 'Revisa las preferencias de salón-comedor, cocina y entretenimiento.';
     if (typeof custom.otherSpaces !== 'string' || custom.otherSpaces.length > 300) return 'Resume los otros espacios en un máximo de 300 caracteres.';
     return '';
   }
@@ -107,7 +124,11 @@
         configuration: custom ? null : answers.configuration,
         levels: custom ? answers.custom.levels : answers.levels, bedrooms, study,
         bathrooms: { private: custom ? answers.custom.privateBathrooms : bedrooms, social: custom ? answers.custom.socialBathrooms : 1 },
-        shared_spaces: [...selected.spaces], double_height_social: selected.doubleHeight,
+        shared_spaces: [...selected.spaces],
+        social_height: custom ? answers.custom.socialHeight : selected.doubleHeight ? 'double' : 'normal',
+        double_height_social: custom ? (answers.custom.socialHeight === null ? null : answers.custom.socialHeight === 'double') : selected.doubleHeight,
+        kitchen_layout: custom ? answers.custom.kitchen : null,
+        entertainment: custom ? answers.custom.entertainment : selected.spaces.includes('entertainment'),
         other_requested_spaces: custom ? answers.custom.otherSpaces.trim() : '',
         parking: { requested_count: custom ? answers.custom.parking : null, area_m2: null, included_in_investment_reference: null },
         exterior_spaces: exteriorKinds.map(kind => ({ kind, source: custom ? 'user_declared' : 'collection_program', covered: null, area_m2: null, included_in_investment_reference: null })),
@@ -127,9 +148,9 @@
       topography: { shape: answers.topography, source: 'user_declared', verified: false },
       program: programFor(answers),
       area: {
-        convention: 'habitable-covered-v1', habitable_covered_m2: custom ? answers.custom.areaM2 : null,
+        convention: 'habitable-covered-v1', habitable_covered_m2: null,
         reference_range_m2: selected.areaRange ? [...selected.areaRange] : null,
-        source: custom ? (answers.custom.areaM2 === null ? 'unspecified' : 'user_declared') : 'collection_reference',
+        source: custom ? 'pending_estimation' : 'collection_reference',
         excluded_components: ['open_terraces', 'outdoor_decks', 'parking', 'double_height_void_second_surface']
       },
       preferences: { style: answers.style, materials: [...answers.materials], finish_specification: null },
@@ -145,18 +166,24 @@
     const program = project.program;
     if (!program?.bathrooms || !Array.isArray(program.shared_spaces) || !Array.isArray(program.exterior_spaces) || !program.parking || !project.area || !project.investment) return 'Programa incompleto.';
     if (program.bedrooms !== null && !count(program.bedrooms, 1)) return 'Habitaciones inválidas.';
-    if (program.bathrooms.private !== null && (!count(program.bathrooms.private) || (program.bedrooms !== null && program.bathrooms.private > program.bedrooms))) return 'Baños privados incompatibles con las habitaciones.';
+    if (program.bathrooms.private !== null && !count(program.bathrooms.private)) return 'Baños privados inválidos.';
     if (![null, true, false].includes(program.study) || (program.levels !== null && !count(program.levels, 1)) || (program.bathrooms.social !== null && !count(program.bathrooms.social))) return 'Niveles, estudio o baños sociales inválidos.';
     if (project.collection !== 'custom') {
       const withStudy = program.configuration === 'with_study';
       if (!['with_study', 'all_bedrooms'].includes(program.configuration) || program.study !== withStudy || program.bedrooms !== selected.roomSlots - Number(withStudy) || program.bathrooms.private !== program.bedrooms || program.bathrooms.social !== 1 || !selected.levels.includes(program.levels)) return 'El programa no coincide con la colección.';
-      if (JSON.stringify(program.shared_spaces) !== JSON.stringify(selected.spaces) || program.double_height_social !== selected.doubleHeight) return 'Los espacios base de la colección no coinciden.';
+      if (JSON.stringify(program.shared_spaces) !== JSON.stringify(selected.spaces) || program.double_height_social !== selected.doubleHeight || program.social_height !== (selected.doubleHeight ? 'double' : 'normal') || program.kitchen_layout !== null || program.entertainment !== selected.spaces.includes('entertainment')) return 'Los espacios base de la colección no coinciden.';
       const expectedExterior = project.collection === 'signature' ? ['terrace'] : [];
       if (JSON.stringify(program.exterior_spaces.map(space => space.kind)) !== JSON.stringify(expectedExterior) || program.other_requested_spaces !== '' || program.parking.requested_count !== null) return 'Los componentes de la colección no coinciden.';
       if (project.area.habitable_covered_m2 !== null || JSON.stringify(project.area.reference_range_m2) !== JSON.stringify(selected.areaRange)) return 'El área de colección debe conservarse como referencia, no como área definitiva.';
       const price = project.investment.public_collection_reference;
       if (!price || price.min !== selected.investmentRange[0] || price.max !== selected.investmentRange[1] || price.status !== 'pending_commercial_validation') return 'La referencia económica no coincide con la colección.';
-    } else if (program.configuration !== null || program.shared_spaces.length || program.double_height_social !== null || project.area.reference_range_m2 !== null || project.investment.public_collection_reference !== null) return 'A tu medida no hereda un programa de colección.';
+    } else {
+      if (program.configuration !== null || program.shared_spaces.length || project.area.reference_range_m2 !== null || project.investment.public_collection_reference !== null) return 'A tu medida no hereda un programa de colección.';
+      const quantities = { levels: program.levels, bedrooms: program.bedrooms, privateBathrooms: program.bathrooms.private, socialBathrooms: program.bathrooms.social, parking: program.parking.requested_count };
+      for (const [key, { min, max }] of Object.entries(customLimits)) if (quantities[key] !== null && !count(quantities[key], min, max)) return 'Cantidad personalizada fuera de límites.';
+      if (![null, 'normal', 'double'].includes(program.social_height) || ![null, 'independent', 'open_island'].includes(program.kitchen_layout) || ![null, true, false].includes(program.entertainment) || program.double_height_social !== (program.social_height === null ? null : program.social_height === 'double')) return 'Preferencias personalizadas inconsistentes.';
+      if (project.area.habitable_covered_m2 !== null || project.area.source !== 'pending_estimation') return 'El área personalizada queda pendiente de estimación fundamentada.';
+    }
     if (project.topography?.source !== 'user_declared' || project.topography.verified !== false || !validEnum('topography', project.topography.shape)) return 'La topografía debe conservarse como declaración no verificada.';
     if (project.area?.convention !== 'habitable-covered-v1' || (project.area.habitable_covered_m2 !== null && (!Number.isFinite(project.area.habitable_covered_m2) || project.area.habitable_covered_m2 <= 0))) return 'Área habitable inválida.';
     if (JSON.stringify(project.area.excluded_components) !== JSON.stringify(['open_terraces', 'outdoor_decks', 'parking', 'double_height_void_second_surface'])) return 'La convención de áreas excluye componentes especiales.';
@@ -180,7 +207,7 @@
     const numberLabel = (value, unit) => value === null ? `${unit} por definir` : `${value} ${value === 1 ? singular[unit] : unit}`;
     const place = project.location ? `${project.location.municipality}, ${project.location.department}` : 'Ubicación por definir';
     const materialLabels = project.preferences.materials.map(value => label('materials', value)).join(' + ');
-    const areaLabel = project.area.habitable_covered_m2 === null ? 'Área habitable por definir' : `${project.area.habitable_covered_m2} m² habitables cubiertos`;
+    const areaLabel = project.area.habitable_covered_m2 === null ? 'Pendiente de estimación' : `${project.area.habitable_covered_m2} m² habitables cubiertos`;
     const programLabels = [numberLabel(program.levels, 'niveles'), numberLabel(program.bedrooms, 'habitaciones'), program.study === null ? 'Estudio por definir' : program.study ? 'Con estudio' : 'Sin estudio'];
     const profile = [
       ['Tu elección', selected.name], ['Tu idea', label('intent', project.intent)], ['Ubicación', place], ['Lote', label('land', project.land)], ['Diseño actual', label('design', project.design)],
@@ -191,7 +218,9 @@
       ['Área habitable cubierta', areaLabel], ['Espacios exteriores', program.exterior_spaces.length ? program.exterior_spaces.map(space => space.kind === 'terrace' ? 'Terraza' : 'Deck').join(' + ') + ' · alcance por definir' : project.collection === 'custom' && program.exterior_preference === 'none' ? 'No solicitados' : 'Por definir'],
       ['Estilo', label('style', project.preferences.style)], ['Materiales', materialLabels]
     ];
-    if (program.double_height_social) profile.push(['Zona social', 'Doble altura y centro de entretenimiento']);
+    profile.push(['Salón-comedor', program.social_height === null ? 'Altura por definir' : program.social_height === 'double' ? 'Doble altura' : 'Altura normal']);
+    profile.push(['Cocina', program.kitchen_layout === null ? 'Distribución por definir' : program.kitchen_layout === 'open_island' ? 'Abierta con isla' : 'Independiente']);
+    profile.push(['Centro de entretenimiento', program.entertainment === null ? 'Por definir' : program.entertainment ? 'Sí' : 'No']);
     if (program.other_requested_spaces) profile.push(['Otros espacios solicitados', program.other_requested_spaces]);
     if (project.timing) profile.push(['Cuándo empezar', label('timing', project.timing)]);
     return {
@@ -225,5 +254,5 @@
     const request = proposalRequest(answers, contact, config, attemptId);
     return { ...request.contact, municipality: request.brief.location.municipality, department: request.brief.location.department, authorization: true, form_version: config.formVersion, consent_version: config.consentVersion, attempt_id: attemptId, project: request.brief };
   }
-  return { collections, questions, timingOptions, blank, selectCollection, questionsFor, label, validateStep, validateProgram, programFor, validateBrief, selectMaterial, result, brief, proposalRequest, validateContact, payload };
+  return { collections, questions, timingOptions, customLimits, adjustCustomCount, blank, selectCollection, questionsFor, label, validateStep, validateProgram, programFor, validateBrief, selectMaterial, result, brief, proposalRequest, validateContact, payload };
 });

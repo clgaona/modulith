@@ -2,8 +2,12 @@
   "schemaVersion": 1,
   "source": "creative-sprint/round-1/prototype",
   "sourceHtmlSha256": "a27e4948e4e390f07195b0f98a17a9c5bf3068551e26d584f0485402fb344d8a",
-  "bodySha256": "221595f9a057a46e0f2e111b8cd5753b686e6362a3cbe331973d41410e1ba25c",
-  "revision": { "date": "2026-10-21", "baseCommit": "bdcb3eb", "scope": "Four equal collection entries, adaptive project program and canonical brief v2; generation and capture remain disabled" },
+  "bodySha256": "28dee51d05c922c6b9cba9fc1667ce4c5c2568d10f24db8992b5087aabad1fb8",
+  "revision": {
+    "date": "2026-10-21",
+    "baseCommit": "52bfee3",
+    "scope": "Local conceptual dollhouses, terrain profiles and independent custom house controls; no generation or capture enabled"
+  },
   "styles": [
     "styles.css",
     "problem.css",
@@ -65,8 +69,8 @@
     },
     {
       "path": "quiz.css",
-      "bytes": 21539,
-      "sha256": "5559ff0e030b30aea6d677592c59ba4bc94c9882ae48bfea5caffd0d7d307b2b"
+      "bytes": 23198,
+      "sha256": "4e6b7ec554c6f139da1406bb0b27c90bd7376d0ab93c5a895ff0a6b7af5bea9e"
     },
     {
       "path": "faq.css",
@@ -115,13 +119,13 @@
     },
     {
       "path": "quiz-config.js",
-      "bytes": 216,
-      "sha256": "3829f98279952135eb0cb508ffbf1c381c7b24bb73c20773aebf4a3f97ad96bf"
+      "bytes": 687,
+      "sha256": "a507f40747609185be67672a023b7ae88d6bd018793bbb86aff6357b8b138019"
     },
     {
       "path": "quiz-domain.js",
-      "bytes": 24337,
-      "sha256": "f233a0102017701bfa806df5ea67af4a311e5302c67a87f562b4ba4cbd59c383"
+      "bytes": 27173,
+      "sha256": "102c769e35940b777ef96cb11cbe55decf5ea28d6cafd89b449dd69912626638"
     },
     {
       "path": "quiz-transport.js",
@@ -130,8 +134,8 @@
     },
     {
       "path": "quiz.js",
-      "bytes": 18213,
-      "sha256": "824524cc52b75b974f3669d6e6325be41131c63e0472812e32328b2caca1f827"
+      "bytes": 20496,
+      "sha256": "1fe58719790c4b36bca09d2ef37e9ce90b3b8113ee1fec12a20364bc15153881"
     },
     {
       "path": "faq-config.js",
@@ -357,6 +361,61 @@
       "path": "assets/value-sketch.webp",
       "bytes": 414208,
       "sha256": "9586f96dfdb5ba05be5e3b61eb0b63e2514315d9c50a692409084e0c4f46b900"
+    },
+    {
+      "path": "assets/collection-contemporanea-dollhouse-v1-small.webp",
+      "bytes": 77388,
+      "sha256": "73c3e8e79af4638732926bf57c9e9d5ea42f16d47cadaf95b944fb45a3a10dab"
+    },
+    {
+      "path": "assets/collection-contemporanea-dollhouse-v1.webp",
+      "bytes": 298478,
+      "sha256": "b6afcf8ea5413f4e470642b6c020433a5d11d98130acee77131c9772830f6717"
+    },
+    {
+      "path": "assets/collection-esencial-dollhouse-v1-small.webp",
+      "bytes": 75392,
+      "sha256": "5c2a63c98e58b5ffe339a992e3c6f89e00a721e655dec523a421c09fdea9b6d4"
+    },
+    {
+      "path": "assets/collection-esencial-dollhouse-v1.webp",
+      "bytes": 283706,
+      "sha256": "c273a1d689a1507545a22de6165f09678f116c0d6194e6c65b2e1c65dda1b97c"
+    },
+    {
+      "path": "assets/collection-signature-dollhouse-v1-small.webp",
+      "bytes": 88424,
+      "sha256": "a9d3e49da450d8f67a5bd3b8f4a15c978649d88a1756008759f4804bf1db272b"
+    },
+    {
+      "path": "assets/collection-signature-dollhouse-v1.webp",
+      "bytes": 260622,
+      "sha256": "27dbccad457b1faad8e0b08057dde7a8d597f7751b405899d3167a3938558b77"
+    },
+    {
+      "path": "assets/topography-flat.svg",
+      "bytes": 431,
+      "sha256": "24d318f3cac1053813aaefb7100858858b0592f6913352b1c5ccc11e55a745da"
+    },
+    {
+      "path": "assets/topography-mountainous.svg",
+      "bytes": 533,
+      "sha256": "bf5a3f2f22d053f47688bb49ef2fcd19de633c0d13792f2e91e16f88d01c40a1"
+    },
+    {
+      "path": "assets/topography-rolling.svg",
+      "bytes": 546,
+      "sha256": "d63e7b6b2ae3f063564d2e79ef6f97f852095637191043d0cac00ebfe4b5346a"
+    },
+    {
+      "path": "assets/topography-steep.svg",
+      "bytes": 522,
+      "sha256": "b5176c5792a3ecb98de5e63bb96f69677d8d64de096f9b6e1be56c6f1c5eaa78"
+    },
+    {
+      "path": "assets/topography-unknown.svg",
+      "bytes": 404,
+      "sha256": "77cd97fb7f61f1fb2256d7b11e860202a50592d56766bf3dff8652b8d94d1de5"
     }
   ]
 }

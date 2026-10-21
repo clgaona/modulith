@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" role="img" aria-labelledby="title">
+  <title id="title">Perfil de terreno escarpado</title>
+  <path d="M12 96L77 90L110 78L135 26L168 21L228 21V104H12Z" fill="#a8b595" fill-opacity=".16"/>
+  <path d="M12 96L77 90L110 78L135 26L168 21L228 21" fill="none" stroke="#d5dfc4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12 104H228M129 87H155M149 63H179M175 42H207M188 88H216" fill="none" stroke="#8b9c80" stroke-width="1"/>
+</svg>

@@ -35,12 +35,14 @@ test('collection entry has four equal actions and no preselected or hidden defau
   assert.equal((start.match(/class="quiz-collection"/g) || []).length, 4);
   assert.equal((start.match(/data-collection-choice=/g) || []).length, 4);
   assert.equal((start.match(/aria-pressed="false"/g) || []).length, 4);
-  assert.equal((start.match(/class="collection-visual collection-placeholder"/g) || []).length, 3);
+  assert.equal((start.match(/class="collection-visual collection-dollhouse"/g) || []).length, 3);
+  assert.equal((start.match(/<span>Inversión estimada<\/span>/g) || []).length, 3);
   for (const [id, config] of Object.entries(domain.collections)) {
     assert.ok(start.includes(`data-collection-choice="${id}"`));
     if (config.areaRange) assert.doesNotMatch(start, new RegExp(`${config.areaRange[0]}–${config.areaRange[1]} m²`));
   }
-  assert.match(start, /Distribución pendiente de validar/);
+  assert.match(start, /Representación conceptual · no es un plano ejecutivo/);
+  assert.doesNotMatch(start, /En preparación|Referencia orientativa/);
   assert.match(start, /pendientes de validación comercial/);
   assert.match(start, /process-design-v2\.webp/);
   assert.doesNotMatch(start, /quiz-concept-render|quiz-concept-plan|Recomendado|precio garantizado/i);
@@ -104,7 +106,7 @@ test('custom program stays independent; unknown quantities are null, not invente
   assert.deepEqual(plain(project.program.shared_spaces), []);
   assert.equal(project.investment.public_collection_reference, null);
   assert.equal(project.area.reference_range_m2, null);
-  a.custom = { levels: 3, bedrooms: 4, study: true, privateBathrooms: 2, socialBathrooms: 2, parking: 3, areaM2: 215.5, exterior: 'both', otherSpaces: 'Biblioteca' };
+  a.custom = { ...a.custom, levels: 3, bedrooms: 4, study: true, privateBathrooms: 2, socialBathrooms: 2, parking: 3, areaM2: 215.5, socialHeight: 'double', kitchen: 'open_island', entertainment: true, exterior: 'both', otherSpaces: 'Biblioteca' };
   project = domain.brief(a);
   assert.equal(project.program.levels, 3);
   assert.equal(project.program.bedrooms, 4);
@@ -113,13 +115,20 @@ test('custom program stays independent; unknown quantities are null, not invente
   assert.equal(project.program.bathrooms.social, 2);
   assert.equal(project.program.parking.requested_count, 3);
   assert.equal(project.program.other_requested_spaces, 'Biblioteca');
-  assert.equal(project.area.habitable_covered_m2, 215.5);
+  assert.equal(project.area.habitable_covered_m2, null);
+  assert.equal(project.area.source, 'pending_estimation');
+  assert.equal(project.program.social_height, 'double');
+  assert.equal(project.program.double_height_social, true);
+  assert.equal(project.program.kitchen_layout, 'open_island');
+  assert.equal(project.program.entertainment, true);
   assert.deepEqual(plain(project.program.exterior_spaces.map(space => space.kind)), ['terrace', 'deck']);
   assert.equal(project.program.parking.area_m2, null);
   assert.equal(project.investment.status, 'not_estimated');
   a.custom.privateBathrooms = 5;
-  assert.match(domain.validateProgram(a), /baños privados/i);
-  for (const [key, value] of [['levels', 0], ['bedrooms', -1], ['privateBathrooms', 1.5], ['socialBathrooms', -1], ['parking', NaN], ['areaM2', -30]]) {
+  assert.equal(domain.validateProgram(a), '');
+  assert.equal(domain.brief(a).program.bathrooms.private, 5);
+  assert.equal(domain.validateBrief(domain.brief(a)), '');
+  for (const [key, value] of [['levels', 0], ['bedrooms', -1], ['privateBathrooms', 1.5], ['socialBathrooms', -1], ['parking', NaN], ['levels', 5], ['bedrooms', 11], ['privateBathrooms', 13], ['socialBathrooms', 7], ['parking', 9]]) {
     const bad = complete('custom'); bad.custom[key] = value;
     assert.notEqual(domain.validateProgram(bad), '', key);
   }
@@ -150,6 +159,9 @@ test('brief consistency rejects contradictory bathrooms, room counts, social bat
   mutate(p => { p.program.study = false; });
   mutate(p => { p.program.bathrooms.social = 0; });
   mutate(p => { p.program.double_height_social = false; });
+  mutate(p => { p.program.social_height = 'normal'; });
+  mutate(p => { p.program.entertainment = false; });
+  mutate(p => { p.program.kitchen_layout = 'open_island'; });
   mutate(p => { p.program.shared_spaces.push('garage'); });
   mutate(p => { p.program.exterior_spaces = []; });
   mutate(p => { p.area.habitable_covered_m2 = 250; });

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" role="img" aria-labelledby="title">
+  <title id="title">Perfil de terreno ondulado</title>
+  <path d="M12 74C38 74 40 46 68 46S108 79 134 79S178 45 202 45S220 60 228 60V104H12Z" fill="#a8b595" fill-opacity=".16"/>
+  <path d="M12 74C38 74 40 46 68 46S108 79 134 79S178 45 202 45S220 60 228 60" fill="none" stroke="#d5dfc4" stroke-width="3" stroke-linecap="round"/>
+  <path d="M12 104H228M36 88H64M87 88H110M160 88H188M190 74H214" fill="none" stroke="#8b9c80" stroke-width="1"/>
+</svg>
