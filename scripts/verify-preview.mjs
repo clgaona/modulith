@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const base = process.env.PREVIEW_URL || 'http://127.0.0.1:4321';
+const base = process.env.PREVIEW_URL || 'http://127.0.0.1:4317';
 const candidates = [process.env.BROWSER_EXECUTABLE, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].filter(Boolean);
 const executablePath = candidates.find(existsSync);
 assert.ok(executablePath, 'Set BROWSER_EXECUTABLE to an installed Chromium browser.');
@@ -14,7 +14,7 @@ mkdirSync(output, { recursive: true });
 const report = { base, checked: [], home: [], staticOnly: false, noJS: false, issues: [] };
 
 async function verifyApprovedQuiz(page) {
-  await page.locator('#quiz-start').click();
+  await page.locator('[data-collection-choice="contemporanea"]').click();
   await page.getByLabel('Diseñar y construir mi casa', { exact: true }).check();
   await page.locator('#quiz-next').click();
   await page.locator('#quiz-back').click();
@@ -27,11 +27,10 @@ async function verifyApprovedQuiz(page) {
   await page.locator('#quiz-next').click();
   await page.getByLabel('Voy a empezar de cero', { exact: true }).check();
   await page.locator('#quiz-next').click();
-  await page.getByLabel('En 6 a 12 meses', { exact: true }).check();
+  await page.getByLabel('Ondulado', { exact: true }).check();
   await page.locator('#quiz-next').click();
-  await page.getByLabel('Pisos', { exact: true }).selectOption('two');
-  await page.getByLabel('Habitaciones', { exact: true }).selectOption('three');
-  await page.getByLabel('Área aproximada', { exact: true }).selectOption('100_150');
+  await page.getByLabel('Habitaciones y estudio', { exact: true }).selectOption('with_study');
+  await page.getByLabel('Niveles', { exact: true }).selectOption('2');
   await page.locator('#quiz-next').click();
   assert.equal(await page.locator('.quiz-option-image').count(), 5);
   assert.equal(await page.locator('#quiz-options').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length), 1);
@@ -45,7 +44,8 @@ async function verifyApprovedQuiz(page) {
   assert.match(await page.locator('#quiz-material-hint').innerText(), /hasta dos/);
   await page.locator('#quiz-next').click();
   assert.equal(await page.locator('#empieza').getAttribute('data-quiz-view'), 'result');
-  assert.match(await page.locator('#quiz-result-context').innerText(), /Contemporáneo.*Madera.*Piedra.*2 pisos.*3 habitaciones/);
+  assert.match(await page.locator('#quiz-result-context').innerText(), /Contemporáneo.*Madera.*Piedra.*2 niveles.*3 habitaciones/);
+  assert.equal(await page.locator('[data-concept-slot]').count(), 4);
   assert.equal(await page.locator('[data-quiz-pane="result"] img').count(), 0);
   await page.locator('#quiz-receive').click();
   await page.locator('#quiz-submit').click();
@@ -53,6 +53,7 @@ async function verifyApprovedQuiz(page) {
   await page.locator('#quiz-name').fill('Prueba Sintetica');
   await page.locator('#quiz-email').fill('prueba@example.com');
   await page.locator('#quiz-whatsapp').fill('+57 300 000 0000');
+  await page.locator('#quiz-timing').selectOption('6_12');
   assert.equal(await page.locator('#quiz-contact-city').inputValue(), 'Ciudad de prueba');
   assert.equal(await page.locator('#quiz-contact-department').inputValue(), 'Departamento de prueba');
   await page.locator('#quiz-consent').check();

@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "source": "creative-sprint/round-1/prototype",
   "sourceHtmlSha256": "a27e4948e4e390f07195b0f98a17a9c5bf3068551e26d584f0485402fb344d8a",
-  "bodySha256": "4b18e8db8fe6651174ee65c4964005de6231d635d355c724ca9f2738f283ebf1",
-  "revision": { "date": "2026-10-20", "baseCommit": "4578985", "scope": "Consolidated policy for internal approval and exact linked quiz authorization; capture remains disabled" },
+  "bodySha256": "221595f9a057a46e0f2e111b8cd5753b686e6362a3cbe331973d41410e1ba25c",
+  "revision": { "date": "2026-10-21", "baseCommit": "bdcb3eb", "scope": "Four equal collection entries, adaptive project program and canonical brief v2; generation and capture remain disabled" },
   "styles": [
     "styles.css",
     "problem.css",
@@ -65,8 +65,8 @@
     },
     {
       "path": "quiz.css",
-      "bytes": 17065,
-      "sha256": "a95e1a0eba4fdad424825db66c7f93a26be76949206a858e2086c13e56a5f1b5"
+      "bytes": 21539,
+      "sha256": "5559ff0e030b30aea6d677592c59ba4bc94c9882ae48bfea5caffd0d7d307b2b"
     },
     {
       "path": "faq.css",
@@ -115,13 +115,13 @@
     },
     {
       "path": "quiz-config.js",
-      "bytes": 212,
-      "sha256": "1d0d3b385d161d94b59f346a95e1424721123e27f0feeead39313988124022ae"
+      "bytes": 216,
+      "sha256": "3829f98279952135eb0cb508ffbf1c381c7b24bb73c20773aebf4a3f97ad96bf"
     },
     {
       "path": "quiz-domain.js",
-      "bytes": 14158,
-      "sha256": "6aa9b4a7c85dcb4ce97eaaae28fefce9d7306c8c7ac7a25711f53aca7dc535d3"
+      "bytes": 24337,
+      "sha256": "f233a0102017701bfa806df5ea67af4a311e5302c67a87f562b4ba4cbd59c383"
     },
     {
       "path": "quiz-transport.js",
@@ -130,8 +130,8 @@
     },
     {
       "path": "quiz.js",
-      "bytes": 13091,
-      "sha256": "b87d1fab0b955504eeb2fff01b9de6988f06a3637f1ec136bcf604c4a38e3890"
+      "bytes": 18213,
+      "sha256": "824524cc52b75b974f3669d6e6325be41131c63e0472812e32328b2caca1f827"
     },
     {
       "path": "faq-config.js",

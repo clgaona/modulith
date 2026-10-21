@@ -20,7 +20,7 @@ const config = configScope.window.MODULITH_QUIZ_CONFIG;
 const transportScope = { module: { exports: {} }, URLSearchParams };
 vm.runInNewContext(read('public/quiz-transport.js'), transportScope);
 
-const answers = () => ({ ...domain.blank(), intent: 'design_build', land: 'owned', municipality: 'Ciudad de prueba', department: 'Departamento de prueba', design: 'none', timing: '6_12', floors: 'two', bedrooms: 'three', area: '100_150', style: 'contemporary', materials: ['wood', 'stone'] });
+const answers = () => ({ ...domain.selectCollection(domain.blank(), 'contemporanea'), intent: 'design_build', land: 'owned', municipality: 'Ciudad de prueba', department: 'Departamento de prueba', design: 'none', timing: '', topography: 'rolling', configuration: 'with_study', levels: 2, style: 'contemporary', materials: ['wood', 'stone'] });
 const contact = () => ({ name: 'Prueba Sintetica', email: 'prueba@example.com', whatsapp: '+57 300 000 0000', municipality: 'Medellín', department: 'Antioquia', authorization: true });
 
 test('Astro renders the approved body unchanged, without old homepage styles', () => {
@@ -77,11 +77,11 @@ test('final refinements preserve copy, disclosures in the quiz and protected sec
   const supporting = 'Del primer boceto a la entrega de tu casa, coordinamos el diseño, la ingeniería y la construcción.';
   assert.ok(html.includes(`<h2 class="hero-description">${supporting}</h2>`));
   assert.ok(read('public/app.js').includes(supporting));
-  const start = html.slice(html.indexOf('class="quiz-start-copy"'), html.indexOf('class="quiz-start-image"'));
+  const start = html.slice(html.indexOf('class="quiz-collection-start"'), html.indexOf('<form id="quiz-questions"'));
   assert.doesNotMatch(start, /quiz-sample-notice|quiz-memory-note|Vista previa|Tus respuestas/);
   const footer = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
   assert.doesNotMatch(footer, /image-disclosure|footer-bottom|Imágenes arquitectónicas/);
-  assert.match(html, /Referencias conceptuales|Render conceptual de muestra/);
+  assert.match(html, /Referencia conceptual de estudio/);
   assert.match(html, /id="quiz-consent"/);
   assert.match(html, /Las imágenes son conceptuales y no sustituyen un diseño arquitectónico desarrollado/);
   const protectedBlock = (a, b) => sourceBody.slice(sourceBody.indexOf(`<section id="${a}"`), sourceBody.indexOf(`<section id="${b}"`));
@@ -89,22 +89,25 @@ test('final refinements preserve copy, disclosures in the quiz and protected sec
   assert.equal(hash(protectedBlock('preguntas', 'conversemos')), 'd26b1052b00d333f1442cc974f0561bbbf3a211bde4652eecc74e77c503b5306');
 });
 
-test('the eight-step quiz validates program and produces the structured conceptual brief', () => {
+test('the eight-step adaptive quiz validates program and produces the canonical project', () => {
   assert.equal(domain.questions.length, 8);
-  assert.equal(hash(JSON.stringify(domain.questions)), 'd5a21f75a158a256540a82fe6a7fbfc2041fbf21b60ab31767e5ca2da0cce3fb');
+  assert.equal(domain.questions[4].key, 'topography');
   assert.equal(domain.questions[5].key, 'program');
   assert.equal(domain.questions[6].key, 'style');
   assert.equal(domain.questions[7].key, 'materials');
   const a = answers();
   for (let step = 0; step < 8; step++) assert.equal(domain.validateStep(step, a), '');
   const result = domain.result(a);
-  assert.match(result.context, /Contemporáneo.*Madera.*Piedra.*2 pisos.*3 habitaciones.*100–150/);
+  assert.match(result.context, /Modulith Contemporánea.*Contemporáneo.*Madera.*Piedra.*2 niveles.*3 habitaciones.*Con estudio/);
   assert.equal(result.steps.length, 3);
   const brief = domain.brief(a);
-  assert.equal(brief.schema_version, 'modulith-house-brief-v1');
-  assert.deepEqual(plain(brief.program), { floors: 'two', bedrooms: 'three', area_band: '100_150' });
-  assert.deepEqual(plain(brief.requested_assets), ['concept_render', 'concept_plan', 'initial_route']);
-  a.floors = '';
+  assert.equal(brief.schema_version, 'modulith-house-brief-v2');
+  assert.equal(brief.program.levels, 2);
+  assert.equal(brief.program.bedrooms, 3);
+  assert.equal(brief.program.study, true);
+  assert.deepEqual(plain(brief.program.bathrooms), { private: 3, social: 1 });
+  assert.deepEqual(plain(brief.requested_assets), ['concept_render', 'concept_plan', 'preliminary_investment', 'initial_route']);
+  a.levels = null;
   assert.notEqual(domain.validateStep(5, a), '');
   assert.throws(() => domain.result(a), /Incomplete quiz/);
 });
@@ -158,7 +161,7 @@ test('the structured request uses the confirmed contact location without changin
   const a = answers();
   const original = JSON.stringify(a);
   const request = domain.proposalRequest(a, contact(), config, 'synthetic-attempt');
-  assert.deepEqual(plain(request.brief.location), { municipality: 'Medellín', department: 'Antioquia' });
+  assert.deepEqual(plain(request.brief.location), { municipality: 'Medellín', department: 'Antioquia', source: 'contact_confirmed' });
   assert.equal(request.contact.whatsapp, '+573000000000');
   assert.equal(JSON.stringify(a), original);
   const payload = domain.payload(a, contact(), domain.result(a), config, 'synthetic-attempt');

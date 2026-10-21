@@ -5,13 +5,12 @@
   if (!section || !domain || !config || !window.ModulithQuizTransport) return;
   const byId = id => document.getElementById(id);
   const transport = window.ModulithQuizTransport.create();
-  const answers = domain.blank();
+  let answers = domain.blank();
   const panes = [...section.querySelectorAll('[data-quiz-pane]')];
   const contactForm = byId('quiz-contact');
-  const errorIds = { name: 'quiz-name-error', email: 'quiz-email-error', whatsapp: 'quiz-whatsapp-error', municipality: 'quiz-contact-city-error', department: 'quiz-contact-department-error', authorization: 'quiz-consent-error' };
-  const inputIds = { name: 'quiz-name', email: 'quiz-email', whatsapp: 'quiz-whatsapp', municipality: 'quiz-contact-city', department: 'quiz-contact-department', authorization: 'quiz-consent' };
+  const errorIds = { name: 'quiz-name-error', email: 'quiz-email-error', whatsapp: 'quiz-whatsapp-error', municipality: 'quiz-contact-city-error', department: 'quiz-contact-department-error', authorization: 'quiz-consent-error', timing: 'quiz-timing-error' };
+  const inputIds = { name: 'quiz-name', email: 'quiz-email', whatsapp: 'quiz-whatsapp', municipality: 'quiz-contact-city', department: 'quiz-contact-department', authorization: 'quiz-consent', timing: 'quiz-timing' };
   let index = 0;
-  let route = null;
   let busy = false;
   let attemptId = null;
   const node = (tag, text, className) => {
@@ -23,16 +22,15 @@
   function show(view, focusId) {
     section.dataset.quizView = view;
     panes.forEach(pane => { pane.hidden = pane.dataset.quizPane !== view; pane.classList.remove('is-entering'); });
-    const pane = panes.find(item => item.dataset.quizPane === view);
-    pane.classList.add('is-entering');
+    panes.find(item => item.dataset.quizPane === view).classList.add('is-entering');
     window.requestAnimationFrame(() => {
       section.scrollIntoView({ behavior: 'instant' });
       if (focusId) byId(focusId).focus({ preventScroll: true });
     });
   }
-  function locationField(id, labelText, value, onInput) {
+  function locationField(id, title, value, onInput) {
     const field = node('div', undefined, 'quiz-form-field');
-    const label = node('label', labelText);
+    const label = node('label', title);
     label.htmlFor = id;
     const input = node('input');
     Object.assign(input, { id, type: 'text', value, maxLength: 80, required: !answers.locationUnknown, disabled: answers.locationUnknown });
@@ -42,38 +40,84 @@
     field.append(label, input);
     return field;
   }
+  function selectField(key, title, values, current, onChange, custom = false) {
+    const field = node('div', undefined, custom ? 'quiz-custom-field' : 'quiz-form-field quiz-program-field');
+    const label = node('label', title);
+    label.htmlFor = `quiz-${key}`;
+    const select = node('select');
+    Object.assign(select, { id: label.htmlFor, name: key, required: !custom });
+    select.setAttribute('aria-describedby', 'quiz-question-error');
+    values.forEach(([value, text]) => {
+      const option = node('option', text);
+      option.value = String(value);
+      select.append(option);
+    });
+    select.value = current === null ? '' : String(current);
+    select.addEventListener('change', () => { onChange(select.value); byId('quiz-question-error').hidden = true; updateProgramSummary(); });
+    field.append(label, select);
+    return field;
+  }
+  function updateProgramSummary() {
+    const summary = byId('quiz-program-summary');
+    if (!summary) return;
+    const error = domain.validateProgram(answers);
+    if (error) { summary.textContent = ''; return; }
+    const program = domain.programFor(answers);
+    const parts = [program.bedrooms === null ? 'Habitaciones por definir' : `${program.bedrooms} ${program.bedrooms === 1 ? 'habitación' : 'habitaciones'}`, program.study === null ? 'Estudio por definir' : program.study ? 'con estudio' : 'sin estudio', program.bathrooms.private === null ? 'Baños privados por definir' : `${program.bathrooms.private} ${program.bathrooms.private === 1 ? 'baño privado' : 'baños privados'}`, program.bathrooms.social === null ? 'Baños sociales por definir' : `${program.bathrooms.social} baño${program.bathrooms.social === 1 ? '' : 's'} social${program.bathrooms.social === 1 ? '' : 'es'}`];
+    summary.textContent = parts.join(' · ');
+  }
+  function renderProgram(question, options) {
+    if (question.custom) {
+      const fields = [['levels', 'Niveles', 1, 99], ['bedrooms', 'Habitaciones', 1, 99], ['privateBathrooms', 'Baños privados', 0, 99], ['socialBathrooms', 'Baños sociales', 0, 99], ['parking', 'Parqueaderos', 0, 99], ['areaM2', 'Área habitable cubierta (m²)', 1, 100000]];
+      fields.forEach(([key, title, min, max]) => {
+        const field = node('div', undefined, 'quiz-custom-field');
+        const label = node('label', title);
+        label.htmlFor = `quiz-custom-${key}`;
+        const input = node('input');
+        Object.assign(input, { id: label.htmlFor, name: key, type: 'number', min, max, step: key === 'areaM2' ? 'any' : '1', value: answers.custom[key] ?? '', placeholder: 'Por definir', inputMode: key === 'areaM2' ? 'decimal' : 'numeric' });
+        input.setAttribute('aria-describedby', 'quiz-question-hint quiz-question-error');
+        input.addEventListener('input', () => { answers.custom[key] = input.value === '' ? null : Number(input.value); byId('quiz-question-error').hidden = true; updateProgramSummary(); });
+        field.append(label, input);
+        options.append(field);
+      });
+      options.append(selectField('custom-study', '¿Quieres un estudio?', [['', 'Por definir'], ['yes', 'Sí'], ['no', 'No']], answers.custom.study === null ? '' : answers.custom.study ? 'yes' : 'no', value => { answers.custom.study = value === '' ? null : value === 'yes'; }, true));
+      options.append(selectField('custom-exterior', 'Espacios exteriores', [['unknown', 'Por definir'], ['none', 'No por ahora'], ['terrace', 'Terraza'], ['deck', 'Deck'], ['both', 'Terraza y deck']], answers.custom.exterior, value => { answers.custom.exterior = value; }, true));
+      const field = node('div', undefined, 'quiz-form-field quiz-custom-notes');
+      const label = node('label', 'Otros espacios que tienes en mente (opcional)');
+      label.htmlFor = 'quiz-custom-spaces';
+      const input = node('textarea');
+      Object.assign(input, { id: label.htmlFor, maxLength: 300, rows: 2, value: answers.custom.otherSpaces });
+      input.addEventListener('input', () => { answers.custom.otherSpaces = input.value; });
+      field.append(label, input);
+      options.append(field);
+      options.append(node('p', 'El área habitable cubierta no suma decks, terrazas abiertas, parqueaderos ni vacíos de doble altura.', 'quiz-reference-note'));
+    } else {
+      question.groups.forEach(group => options.append(selectField(group.key, group.title, [['', 'Elige una opción'], ...group.options], answers[group.key], value => { answers[group.key] = group.key === 'levels' ? (value ? Number(value) : null) : value; })));
+    }
+    const summary = node('p', undefined, 'quiz-program-summary');
+    summary.id = 'quiz-program-summary';
+    summary.setAttribute('role', 'status');
+    options.append(summary);
+    updateProgramSummary();
+  }
   function renderQuestion() {
-    const question = domain.questions[index];
+    const flow = domain.questionsFor(answers);
+    const question = flow[index];
     byId('quiz-question').textContent = question.title;
-    byId('quiz-step-count').textContent = `Pregunta ${index + 1} de ${domain.questions.length}`;
+    byId('quiz-collection-name').textContent = domain.collections[answers.collection].name;
+    byId('quiz-step-count').textContent = `Pregunta ${index + 1} de ${flow.length}`;
     byId('quiz-progress').value = index + 1;
-    byId('quiz-progress').max = domain.questions.length;
+    byId('quiz-progress').max = flow.length;
     byId('quiz-question-error').hidden = true;
     const options = byId('quiz-options');
     options.replaceChildren();
-    if (question.key === 'program') {
-      question.groups.forEach(group => {
-        const field = node('div', undefined, 'quiz-form-field quiz-program-field');
-        const label = node('label', group.title);
-        label.htmlFor = `quiz-${group.key}`;
-        const select = node('select');
-        Object.assign(select, { id: label.htmlFor, name: group.key, required: true });
-        select.setAttribute('aria-describedby', 'quiz-question-error');
-        const placeholder = node('option', 'Elige una opción');
-        placeholder.value = '';
-        placeholder.disabled = true;
-        select.append(placeholder);
-        group.options.forEach(([value, text]) => {
-          const option = node('option', text);
-          option.value = value;
-          select.append(option);
-        });
-        select.value = answers[group.key];
-        select.addEventListener('change', () => { answers[group.key] = select.value; byId('quiz-question-error').hidden = true; });
-        field.append(label, select);
-        options.append(field);
-      });
-    } else if (question.key === 'location') {
+    if (question.hint) {
+      const hint = node('p', question.hint, 'quiz-material-hint');
+      hint.id = 'quiz-question-hint';
+      options.append(hint);
+    }
+    if (question.key === 'program') renderProgram(question, options);
+    else if (question.key === 'location') {
       const grid = node('div', undefined, 'quiz-location-grid');
       grid.append(locationField('quiz-city', 'Ciudad o municipio', answers.municipality, value => { answers.municipality = value; }), locationField('quiz-department', 'Departamento', answers.department, value => { answers.department = value; }));
       const unknown = node('label', undefined, 'quiz-location-unknown');
@@ -81,8 +125,7 @@
       Object.assign(checkbox, { type: 'checkbox', checked: answers.locationUnknown });
       checkbox.addEventListener('change', () => {
         answers.locationUnknown = checkbox.checked;
-        if (checkbox.checked) { answers.municipality = ''; answers.department = ''; }
-        grid.querySelectorAll('input').forEach(input => { input.disabled = checkbox.checked; input.required = !checkbox.checked; if (checkbox.checked) input.value = ''; });
+        grid.querySelectorAll('input').forEach(input => { input.disabled = checkbox.checked; input.required = !checkbox.checked; });
       });
       unknown.append(checkbox, node('span', 'Aún no lo he definido'));
       options.append(grid, unknown);
@@ -106,10 +149,7 @@
             byId('quiz-material-hint').textContent = selection.error || (answers.materials.includes('unsure') ? 'El diseño definirá los materiales.' : `Puedes elegir hasta dos. ${answers.materials.length} de 2 seleccionados.`);
             byId('quiz-question-error').hidden = !selection.error;
             byId('quiz-question-error').textContent = selection.error;
-          } else {
-            answers[question.key] = value;
-            byId('quiz-question-error').hidden = true;
-          }
+          } else { answers[question.key] = value; byId('quiz-question-error').hidden = true; }
         });
         if (reference) {
           label.classList.add('quiz-option-visual');
@@ -126,43 +166,51 @@
           image.sizes = '(max-width: 700px) 116px, 216px';
           copy.append(title, description);
           label.append(input, copy, image);
-        } else {
-          label.append(input, node('span', text));
-        }
+        } else label.append(input, node('span', text));
         options.append(label);
       });
       if (question.options.some(option => option[2])) options.append(node('p', 'Referencias conceptuales generadas con IA, no obras de Modulith.', 'quiz-reference-note'));
     }
-    const backLabel = index === 0 ? 'Volver al inicio' : 'Pregunta anterior';
+    const backLabel = index === 0 ? 'Volver a las colecciones' : 'Pregunta anterior';
     byId('quiz-back').setAttribute('aria-label', backLabel);
     byId('quiz-back').title = backLabel;
-    byId('quiz-next').firstElementChild.textContent = index === domain.questions.length - 1 ? 'Ver mi síntesis' : 'Continuar';
+    byId('quiz-next').firstElementChild.textContent = index === flow.length - 1 ? 'Ver mi síntesis' : 'Continuar';
     show('question', 'quiz-question');
   }
   function renderResult() {
-    route = domain.result(answers);
+    const route = domain.result(answers);
     byId('quiz-result-title').textContent = route.proposal.title;
     byId('quiz-result-context').textContent = route.context;
     byId('quiz-concept-summary').textContent = route.proposal.summary;
-    byId('quiz-result-profile').replaceChildren(...route.profile.map(([label, value]) => {
+    byId('quiz-result-profile').replaceChildren(...route.profile.map(([title, value]) => {
       const entry = node('div');
-      entry.append(node('dt', label), node('dd', value));
+      entry.append(node('dt', title), node('dd', value));
       return entry;
     }));
+    section.querySelectorAll('[data-concept-slot]').forEach(slot => { slot.dataset.projectCollection = route.project.collection; slot.dataset.projectSchema = route.project.schema_version; });
+    byId('quiz-investment-context').textContent = route.project.investment.public_collection_reference ? 'La referencia de esta colección es orientativa. La inversión de tu proyecto sigue pendiente de estimar según su alcance y terreno.' : 'La inversión se revisará con el programa, el área y las características que elegiste.';
     show('result', 'quiz-result-title');
   }
-  byId('quiz-start').addEventListener('click', () => { index = 0; renderQuestion(); });
-  byId('quiz-back').addEventListener('click', () => { if (index === 0) show('start', 'quiz-start'); else { index--; renderQuestion(); } });
+  section.querySelectorAll('[data-collection-choice]').forEach(button => button.addEventListener('click', () => {
+    answers = domain.selectCollection(answers, button.dataset.collectionChoice);
+    section.querySelectorAll('[data-collection-choice]').forEach(choice => choice.setAttribute('aria-pressed', String(choice === button)));
+    byId('quiz-consent').checked = false;
+    attemptId = null;
+    index = 0;
+    renderQuestion();
+  }));
+  byId('quiz-back').addEventListener('click', () => { if (index === 0) show('start', 'quiz-title'); else { index--; renderQuestion(); } });
   byId('quiz-questions').addEventListener('submit', event => {
     event.preventDefault();
-    const error = domain.validateStep(index, answers);
+    const invalid = byId('quiz-options').querySelector('input:invalid, select:invalid, textarea:invalid');
+    const error = domain.validateStep(index, answers) || (invalid ? 'Revisa el valor del campo señalado para continuar.' : '');
     if (error) {
       byId('quiz-question-error').textContent = error;
       byId('quiz-question-error').hidden = false;
-      byId('quiz-options').querySelector('select:invalid, input:not(:disabled)')?.focus();
+      (invalid || byId('quiz-options').querySelector('input:not(:disabled), select'))?.focus();
       return;
     }
-    if (index === domain.questions.length - 1) renderResult();
+    if (index === domain.questionsFor(answers).length - 1) renderResult();
     else { index++; renderQuestion(); }
   });
   byId('quiz-edit').addEventListener('click', () => {
@@ -171,19 +219,21 @@
     attemptId = null;
     renderQuestion();
   });
+  byId('quiz-change-collection').addEventListener('click', () => show('start', 'quiz-title'));
   byId('quiz-receive').addEventListener('click', () => {
     for (const key of ['municipality', 'department']) {
       const input = byId(inputIds[key]);
       if (!input.value.trim() && !answers.locationUnknown) input.value = answers[key];
     }
+    byId('quiz-timing').value = answers.timing;
     clearFieldErrors();
     byId('quiz-consent').checked = false;
     byId('quiz-submit-error').hidden = true;
     byId('quiz-submit-status').textContent = '';
     show('contact', 'quiz-contact-title');
   });
+  byId('quiz-timing').addEventListener('change', event => { answers.timing = event.target.value; });
   byId('quiz-return').addEventListener('click', renderResult);
-  byId('quiz-success-route').addEventListener('click', renderResult);
   function clearFieldErrors() {
     Object.entries(errorIds).forEach(([key, id]) => { byId(id).hidden = true; byId(inputIds[key]).removeAttribute('aria-invalid'); });
   }
@@ -211,7 +261,7 @@
     event.preventDefault();
     if (busy) return;
     const data = new FormData(contactForm);
-    const contact = { name: data.get('name') || '', email: data.get('email') || '', whatsapp: data.get('whatsapp') || '', municipality: data.get('municipality') || '', department: data.get('department') || '', authorization: byId('quiz-consent').checked, website: data.get('website') || '' };
+    const contact = { name: data.get('name') || '', email: data.get('email') || '', whatsapp: data.get('whatsapp') || '', municipality: data.get('municipality') || '', department: data.get('department') || '', timing: data.get('timing') || '', authorization: byId('quiz-consent').checked, website: data.get('website') || '' };
     const errors = domain.validateContact(contact);
     byId('quiz-submit-error').hidden = true;
     if (Object.keys(errors).length) {
@@ -222,17 +272,16 @@
     }
     clearFieldErrors();
     attemptId ||= window.crypto.randomUUID();
-    // This structured request is the integration boundary, not a network call.
-    const request = domain.proposalRequest(answers, contact, config, attemptId);
-    setBusy(true);
     let response;
-    try { response = await transport.submit(request); }
-    catch { response = { ok: false, code: 'unavailable' }; }
+    setBusy(true);
+    try {
+      // Integration boundary only. The current transport is unconditionally inert.
+      const request = domain.proposalRequest(answers, contact, config, attemptId);
+      response = await transport.submit(request);
+    } catch { response = { ok: false, code: 'unavailable' }; }
     setBusy(false);
     byId('quiz-submit-status').textContent = '';
-    byId('quiz-submit-error').textContent = response.code === 'disabled'
-      ? 'El formulario aún no recibe solicitudes. No se han enviado ni guardado tus datos.'
-      : 'El envío no está disponible. Puedes volver a tu síntesis.';
+    byId('quiz-submit-error').textContent = response.code === 'disabled' ? 'El formulario aún no recibe solicitudes. No se han enviado ni guardado tus datos.' : 'El envío no está disponible. Puedes volver a tu síntesis.';
     byId('quiz-submit-error').hidden = false;
   });
   byId('quiz-application').hidden = false;
