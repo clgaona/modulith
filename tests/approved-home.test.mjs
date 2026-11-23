@@ -34,7 +34,7 @@ test('Astro renders the approved body unchanged, without old homepage styles', (
 });
 
 test('all migrated scripts, styles and assets remain byte-identical in source and dist', () => {
-  assert.equal(manifest.files.length, 76);
+  assert.equal(manifest.files.length, 84);
   for (const file of manifest.files) for (const folder of ['public', 'dist']) {
     const bytes = readFileSync(join(process.cwd(), folder, file.path));
     assert.equal(bytes.length, file.bytes, `${folder}/${file.path}: size`);
@@ -98,14 +98,15 @@ test('the eight-step adaptive quiz validates program and produces the canonical 
   const a = answers();
   for (let step = 0; step < 8; step++) assert.equal(domain.validateStep(step, a), '');
   const result = domain.result(a);
-  assert.match(result.context, /Modulith Contemporánea.*Contemporáneo.*Madera.*Piedra.*2 niveles.*3 habitaciones.*Con estudio/);
+  assert.match(result.context, /Modulith Superior.*Contemporáneo.*Madera.*Piedra.*2 niveles.*2 habitaciones.*Con estudio/);
   assert.equal(result.steps.length, 3);
   const brief = domain.brief(a);
   assert.equal(brief.schema_version, 'modulith-house-brief-v2');
   assert.equal(brief.program.levels, 2);
-  assert.equal(brief.program.bedrooms, 3);
+  assert.equal(brief.collection_name, 'Modulith Superior');
+  assert.equal(brief.program.bedrooms, 2);
   assert.equal(brief.program.study, true);
-  assert.deepEqual(plain(brief.program.bathrooms), { private: 3, social: 1 });
+  assert.deepEqual(plain(brief.program.bathrooms), { private: 2, social: 1 });
   assert.deepEqual(plain(brief.requested_assets), ['concept_render', 'concept_plan', 'preliminary_investment', 'initial_route']);
   a.levels = null;
   assert.notEqual(domain.validateStep(5, a), '');

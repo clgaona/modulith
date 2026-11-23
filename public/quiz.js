@@ -339,7 +339,7 @@
     const localAsset = value => typeof value === 'string' && /^\/assets\/[a-z0-9-]+\.webp$/.test(value);
     image.addEventListener('error', () => { image.hidden = true; figure.querySelector('.collection-image-fallback').hidden = false; });
     if (localAsset(asset?.src) && localAsset(asset?.smallSrc)) {
-      image.srcset = `${asset.smallSrc} 768w, ${asset.src} 1536w`;
+      image.srcset = `${asset.smallSrc} 768w, ${asset.src} 1448w`;
       image.src = asset.src;
     }
   });

@@ -5,8 +5,8 @@
   const sharedSpaces = ['living_dining', 'kitchen', 'laundry'];
   const collections = {
     esencial: { name: 'Modulith Esencial', roomSlots: 2, levels: [1], areaRange: [70, 100], investmentRange: [280000000, 400000000], spaces: [...sharedSpaces], doubleHeight: false },
-    contemporanea: { name: 'Modulith Contemporánea', roomSlots: 4, levels: [1, 2], areaRange: [100, 220], investmentRange: [400000000, 880000000], spaces: ['large_living_dining', 'kitchen', 'laundry'], doubleHeight: false },
-    signature: { name: 'Modulith Signature', roomSlots: 5, levels: [1, 2], areaRange: [220, 300], investmentRange: [880000000, 1200000000], spaces: ['double_height_social', 'large_kitchen', 'laundry', 'entertainment'], doubleHeight: true },
+    contemporanea: { name: 'Modulith Superior', roomSlots: 3, levels: [1, 2], areaRange: [100, 220], investmentRange: [400000000, 880000000], spaces: ['large_living_dining', 'kitchen', 'laundry'], doubleHeight: false },
+    signature: { name: 'Modulith Insignia', roomSlots: 4, levels: [1, 2], areaRange: [220, 300], investmentRange: [880000000, 1200000000], spaces: ['double_height_social', 'large_kitchen', 'laundry', 'entertainment'], doubleHeight: true },
     custom: { name: 'A tu medida', levels: [], areaRange: null, investmentRange: null, spaces: [], doubleHeight: null }
   };
   const timingOptions = [['soon', 'Lo antes posible'], ['3_6', 'En 3 a 6 meses'], ['6_12', 'En 6 a 12 meses'], ['later', 'Más adelante']];
@@ -141,7 +141,7 @@
     const selected = collections[answers.collection];
     const custom = answers.collection === 'custom';
     const project = {
-      schema_version: 'modulith-house-brief-v2', collection: answers.collection,
+      schema_version: 'modulith-house-brief-v2', collection: answers.collection, collection_name: selected.name,
       intent: answers.intent, land: answers.land,
       location: answers.locationUnknown ? null : { municipality: answers.municipality.trim(), department: answers.department.trim(), source: 'user_declared' },
       design: answers.design, timing: answers.timing || null,
@@ -163,6 +163,7 @@
   function validateBrief(project) {
     if (!project || !Object.hasOwn(collections, project.collection) || project.schema_version !== 'modulith-house-brief-v2') return 'Categoría o versión inválida.';
     const selected = collections[project.collection];
+    if (project.collection_name !== undefined && project.collection_name !== selected.name) return 'El nombre comercial no coincide con la colección.';
     const program = project.program;
     if (!program?.bathrooms || !Array.isArray(program.shared_spaces) || !Array.isArray(program.exterior_spaces) || !program.parking || !project.area || !project.investment) return 'Programa incompleto.';
     if (program.bedrooms !== null && !count(program.bedrooms, 1)) return 'Habitaciones inválidas.';

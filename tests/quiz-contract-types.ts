@@ -2,7 +2,7 @@ import type { HouseBrief, QuizAnswers } from '../src/approved/quiz-contract';
 
 // Local non-personal fixture: compile-check the canonical project shape.
 export const customExample = {
-  schema_version: 'modulith-house-brief-v2', collection: 'custom', intent: 'explore', land: 'searching',
+  schema_version: 'modulith-house-brief-v2', collection: 'custom', collection_name: 'A tu medida', intent: 'explore', land: 'searching',
   location: null, design: 'references', timing: null,
   topography: { shape: 'unknown', source: 'user_declared', verified: false },
   program: {

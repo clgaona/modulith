@@ -80,6 +80,7 @@ export interface HouseProgram {
 export interface HouseBrief {
   schema_version: 'modulith-house-brief-v2';
   collection: CollectionId;
+  collection_name: 'Modulith Esencial' | 'Modulith Superior' | 'Modulith Insignia' | 'A tu medida';
   intent: Intent;
   land: Land;
   location: { municipality: string; department: string; source: 'user_declared' | 'contact_confirmed' } | null;

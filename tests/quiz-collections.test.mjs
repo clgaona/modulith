@@ -44,8 +44,10 @@ test('collection entry has four equal actions and no preselected or hidden defau
   assert.match(start, /Representación conceptual · no es un plano ejecutivo/);
   assert.doesNotMatch(start, /En preparación|Referencia orientativa/);
   assert.match(start, /pendientes de validación comercial/);
-  assert.match(start, /process-design-v2\.webp/);
+  assert.match(start, /modulith-a-tu-medida-final\.webp/);
+  for (const label of ['Desde COP $275 millones', 'Desde COP $545 millones', 'Desde COP $1150 millones', 'Por estimar']) assert.ok(start.includes(label));
   assert.doesNotMatch(start, /quiz-concept-render|quiz-concept-plan|Recomendado|precio garantizado/i);
+  assert.doesNotMatch(start.replace(/<[^>]*>/g, ''), /Contemporánea|Signature/i);
 });
 
 test('all four flows keep useful questions, replace timing with declared topography and preserve references', () => {
@@ -65,7 +67,7 @@ test('all four flows keep useful questions, replace timing with declared topogra
   }
 });
 
-for (const [collection, slots] of [['esencial', 2], ['contemporanea', 4], ['signature', 5]]) {
+for (const [collection, slots] of [['esencial', 2], ['contemporanea', 3], ['signature', 4]]) {
   test(`${collection}: study replaces a bedroom and its private bathroom, never the social bathroom`, () => {
     for (const levels of domain.collections[collection].levels) for (const configuration of ['all_bedrooms', 'with_study']) {
       const a = { ...complete(collection), configuration, levels };
@@ -87,7 +89,7 @@ for (const [collection, slots] of [['esencial', 2], ['contemporanea', 4], ['sign
   });
 }
 
-test('Signature retains double height, entertainment and terrace without inventing their areas or included costs', () => {
+test('Insignia retains double height, entertainment and terrace without inventing their areas or included costs', () => {
   const project = domain.brief(complete('signature'));
   assert.equal(project.program.double_height_social, true);
   assert.deepEqual(plain(project.program.shared_spaces), ['double_height_social', 'large_kitchen', 'laundry', 'entertainment']);
@@ -154,8 +156,9 @@ test('changing a collection resets only incompatible program answers, without mu
 
 test('brief consistency rejects contradictory bathrooms, room counts, social bathroom removal and area/cost assumptions', () => {
   const mutate = callback => { const project = plain(domain.brief(complete('signature'))); callback(project); assert.notEqual(domain.validateBrief(project), ''); };
-  mutate(p => { p.program.bathrooms.private = 5; });
-  mutate(p => { p.program.bedrooms = 5; });
+  mutate(p => { p.collection_name = 'Modulith Superior'; });
+  mutate(p => { p.program.bathrooms.private = 4; });
+  mutate(p => { p.program.bedrooms = 4; });
   mutate(p => { p.program.study = false; });
   mutate(p => { p.program.bathrooms.social = 0; });
   mutate(p => { p.program.double_height_social = false; });
@@ -178,6 +181,7 @@ test('all four pending deliverables point at the same project without fake asset
     const a = complete(collection);
     const before = JSON.stringify(a);
     const result = domain.result(a);
+    assert.equal(result.project.collection_name, domain.collections[collection].name);
     assert.equal(JSON.stringify(a), before);
     assert.equal(result.deliverables.length, 4);
     assert.deepEqual(plain(result.deliverables.map(item => item.kind)), plain(result.project.requested_assets));

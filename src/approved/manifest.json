@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "source": "creative-sprint/round-1/prototype",
   "sourceHtmlSha256": "a27e4948e4e390f07195b0f98a17a9c5bf3068551e26d584f0485402fb344d8a",
-  "bodySha256": "28dee51d05c922c6b9cba9fc1667ce4c5c2568d10f24db8992b5087aabad1fb8",
+  "bodySha256": "6bc1aff4af447822766274303621bae531c828e867a5993b27e58b987b9c8a7a",
   "revision": {
-    "date": "2026-10-21",
-    "baseCommit": "52bfee3",
-    "scope": "Local conceptual dollhouses, terrain profiles and independent custom house controls; no generation or capture enabled"
+    "date": "2026-11-23",
+    "baseCommit": "9d98bfd",
+    "scope": "Approved collection assets, commercial names and matching quiz room counts"
   },
   "styles": [
     "styles.css",
@@ -69,8 +69,8 @@
     },
     {
       "path": "quiz.css",
-      "bytes": 23198,
-      "sha256": "4e6b7ec554c6f139da1406bb0b27c90bd7376d0ab93c5a895ff0a6b7af5bea9e"
+      "bytes": 22770,
+      "sha256": "476ed8778c5850eb45f932390b67918e2fede9dae57b654b023d420760908c0b"
     },
     {
       "path": "faq.css",
@@ -119,13 +119,13 @@
     },
     {
       "path": "quiz-config.js",
-      "bytes": 687,
-      "sha256": "a507f40747609185be67672a023b7ae88d6bd018793bbb86aff6357b8b138019"
+      "bytes": 732,
+      "sha256": "219f435d83b79980470b52625ab4ddd95a251cecf2616e8dd26fb904b4139621"
     },
     {
       "path": "quiz-domain.js",
-      "bytes": 27173,
-      "sha256": "102c769e35940b777ef96cb11cbe55decf5ea28d6cafd89b449dd69912626638"
+      "bytes": 27351,
+      "sha256": "3c9aa6935b0e0d180273f618ffcd55fed296e501bb8b03304bddfaf440734904"
     },
     {
       "path": "quiz-transport.js",
@@ -135,7 +135,7 @@
     {
       "path": "quiz.js",
       "bytes": 20496,
-      "sha256": "1fe58719790c4b36bca09d2ef37e9ce90b3b8113ee1fec12a20364bc15153881"
+      "sha256": "0fa62657b523a9800012aefb703f71556965984229b459c8a0fa920eb7268b62"
     },
     {
       "path": "faq-config.js",
@@ -416,6 +416,46 @@
       "path": "assets/topography-unknown.svg",
       "bytes": 404,
       "sha256": "77cd97fb7f61f1fb2256d7b11e860202a50592d56766bf3dff8652b8d94d1de5"
+    },
+    {
+      "path": "assets/esencial-dollhouse-v2.webp",
+      "bytes": 1354244,
+      "sha256": "cd3cfb344f6c46d0e07ac5b96de18f7d7982dc91bb2900ca020f894887eb1040"
+    },
+    {
+      "path": "assets/esencial-dollhouse-v2-small.webp",
+      "bytes": 47452,
+      "sha256": "c846b13e0a35414ddd4fddef05c7f5d54cbd8e2ba417f4cdd17569f18d192490"
+    },
+    {
+      "path": "assets/superior-dollhouse-v2.webp",
+      "bytes": 288174,
+      "sha256": "bf66f349dcfaa28a6f164c06983bb0936abd267c8491e4e659cd5b63f15b84ee"
+    },
+    {
+      "path": "assets/superior-dollhouse-v2-small.webp",
+      "bytes": 63572,
+      "sha256": "201265edcdd6c7479bbc7454abfe664cc9e3f63d226207f44ac58d9e990def43"
+    },
+    {
+      "path": "assets/insignia-dollhouse-v2.webp",
+      "bytes": 322966,
+      "sha256": "5c2d2fdb2e123163cb59ae92e34184393a6c7ed0e0441336a9fc2e95a34fd1ba"
+    },
+    {
+      "path": "assets/insignia-dollhouse-v2-small.webp",
+      "bytes": 70134,
+      "sha256": "2f0ca1b42edd8ec84a11339e3043f16bb36140db74a618f8cb79e8135f21f628"
+    },
+    {
+      "path": "assets/modulith-a-tu-medida-final.webp",
+      "bytes": 288854,
+      "sha256": "cf68d6abdd6ae1a0ceed9ea4a083df889ee2486a94b586c91f0e4bb0fa7f6dfb"
+    },
+    {
+      "path": "assets/modulith-a-tu-medida-final-small.webp",
+      "bytes": 64404,
+      "sha256": "a70d2daf110ec94969404596bb7884068d56d2940bef1e951afd924a9004ebbd"
     }
   ]
 }

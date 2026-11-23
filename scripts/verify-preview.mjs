@@ -11,10 +11,18 @@ assert.ok(executablePath, 'Set BROWSER_EXECUTABLE to an installed Chromium brows
 const browser = await chromium.launch({ executablePath, headless: true });
 const output = join(process.cwd(), 'artifacts');
 mkdirSync(output, { recursive: true });
-const report = { base, checked: [], home: [], staticOnly: false, noJS: false, issues: [] };
+const collections = [
+  { id: 'esencial', name: 'Modulith Esencial', title: 'Esencial', bedrooms: 1, image: 'esencial-dollhouse-v2', investment: 'Desde COP $275 millones' },
+  { id: 'contemporanea', name: 'Modulith Superior', title: 'Superior', bedrooms: 2, image: 'superior-dollhouse-v2', investment: 'Desde COP $545 millones' },
+  { id: 'signature', name: 'Modulith Insignia', title: 'Insignia', bedrooms: 3, image: 'insignia-dollhouse-v2', investment: 'Desde COP $1150 millones' },
+  { id: 'custom', name: 'A tu medida', title: 'A tu medida', image: 'modulith-a-tu-medida-final', investment: 'Por estimar' },
+];
+const report = { base, checked: [], home: [], collections: [], staticOnly: false, noJS: false, issues: [] };
 
-async function verifyApprovedQuiz(page) {
-  await page.locator('[data-collection-choice="contemporanea"]').click();
+async function verifyApprovedQuiz(page, collection) {
+  const { id, name, bedrooms } = collection;
+  await page.locator(`[data-collection-choice="${id}"]`).click();
+  assert.equal(await page.locator('#quiz-collection-name').innerText(), name);
   await page.getByLabel('Diseñar y construir mi casa', { exact: true }).check();
   await page.locator('#quiz-next').click();
   await page.locator('#quiz-back').click();
@@ -29,8 +37,13 @@ async function verifyApprovedQuiz(page) {
   await page.locator('#quiz-next').click();
   await page.getByLabel('Ondulado', { exact: true }).check();
   await page.locator('#quiz-next').click();
-  await page.getByLabel('Habitaciones y estudio', { exact: true }).selectOption('with_study');
-  await page.getByLabel('Niveles', { exact: true }).selectOption('2');
+  assert.equal(await page.locator('#quiz-collection-name').innerText(), name);
+  if (id === 'custom') {
+    assert.equal(await page.locator('.quiz-counter').count(), 5);
+  } else {
+    await page.getByLabel('Habitaciones y estudio', { exact: true }).selectOption('with_study');
+    if (id !== 'esencial') await page.getByLabel('Niveles', { exact: true }).selectOption('2');
+  }
   await page.locator('#quiz-next').click();
   assert.equal(await page.locator('.quiz-option-image').count(), 5);
   assert.equal(await page.locator('#quiz-options').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length), 1);
@@ -44,9 +57,17 @@ async function verifyApprovedQuiz(page) {
   assert.match(await page.locator('#quiz-material-hint').innerText(), /hasta dos/);
   await page.locator('#quiz-next').click();
   assert.equal(await page.locator('#empieza').getAttribute('data-quiz-view'), 'result');
-  assert.match(await page.locator('#quiz-result-context').innerText(), /Contemporáneo.*Madera.*Piedra.*2 niveles.*3 habitaciones/);
+  const result = await page.locator('#quiz-result-context').innerText();
+  assert.ok(result.startsWith(name));
+  assert.match(result, /Contemporáneo.*Madera.*Piedra/);
+  if (bedrooms) assert.ok(result.includes(`${bedrooms} ${bedrooms === 1 ? 'habitación' : 'habitaciones'}`));
+  assert.ok((await page.locator('#quiz-concept-summary').innerText()).startsWith(name));
+  await page.locator('.quiz-profile summary').click();
+  assert.equal(await page.locator('#quiz-result-profile dd').first().innerText(), name);
   assert.equal(await page.locator('[data-concept-slot]').count(), 4);
   assert.equal(await page.locator('[data-quiz-pane="result"] img').count(), 0);
+  assert.deepEqual(await page.locator('[data-concept-slot]').evaluateAll(slots => slots.map(slot => slot.dataset.projectCollection)), Array(4).fill(id));
+  if (id !== 'contemporanea') return;
   await page.locator('#quiz-receive').click();
   await page.locator('#quiz-submit').click();
   assert.equal(await page.locator('#quiz-name-error').isVisible(), true);
@@ -60,6 +81,37 @@ async function verifyApprovedQuiz(page) {
   await page.locator('#quiz-submit').click();
   await page.locator('#quiz-submit-error').waitFor({ state: 'visible' });
   assert.match(await page.locator('#quiz-submit-error').innerText(), /no recibe solicitudes/);
+}
+
+async function verifyCollectionCards(page, width) {
+  const cards = page.locator('.quiz-collection');
+  assert.equal(await cards.count(), 4);
+  const columns = width <= 700 ? 1 : width < 1200 ? 2 : 4;
+  assert.equal(await page.locator('.quiz-collections').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length), columns);
+  for (const [index, collection] of collections.entries()) {
+    const card = cards.nth(index);
+    assert.equal(await card.locator('h3').innerText(), collection.title);
+    assert.equal(await card.locator('.collection-investment > p').innerText(), collection.investment);
+    const image = card.locator('img');
+    await image.scrollIntoViewIfNeeded();
+    await image.evaluate(el => el.decode());
+    const rendered = await image.evaluate(el => ({
+      source: new URL(el.currentSrc).pathname,
+      ratio: el.naturalWidth / el.naturalHeight,
+      width: el.clientWidth,
+      height: el.clientHeight,
+      fit: getComputedStyle(el).objectFit
+    }));
+    assert.ok(rendered.source.startsWith(`/assets/${collection.image}`), rendered.source);
+    assert.ok(Math.abs(rendered.ratio - 4 / 3) < .01, 'Browser intrinsic dimensions may round at a responsive density');
+    assert.ok(Math.abs(rendered.width * .75 - rendered.height) <= 1);
+    assert.equal(rendered.fit, 'contain');
+    const cta = card.locator('button');
+    assert.equal(await cta.getAttribute('data-collection-choice'), collection.id);
+    assert.ok((await cta.boundingBox()).height >= 44);
+  }
+  await page.locator('#empieza').screenshot({ path: join(output, `colecciones-${width}.png`) });
+  report.collections.push({ width, columns, images: 4 });
 }
 
 try {
@@ -114,7 +166,8 @@ try {
       await context.close();
     }
   }
-  for (const width of [320, 390, 768, 1440]) {
+  const widths = [320, 375, 390, 430, 768, 1024, 1440, 1920];
+  for (const [index, width] of widths.entries()) {
     const context = await browser.newContext({ viewport: { width, height: 1000 }, reducedMotion: 'reduce' });
     const page = await context.newPage();
     const errors = [];
@@ -144,7 +197,8 @@ try {
     await page.goto(`${base}/`);
     await page.locator('.header-action').click();
     assert.ok(page.url().endsWith('#empieza'));
-    await verifyApprovedQuiz(page);
+    await verifyCollectionCards(page, width);
+    await verifyApprovedQuiz(page, collections[index % collections.length]);
     assert.deepEqual(errors, []);
     assert.deepEqual(failedResources, []);
     if (width === 390 || width === 1440) {
@@ -185,7 +239,7 @@ try {
   report.noJS = true;
   await noJS.close();
   assert.deepEqual(report.issues, [], 'Accessibility violations: see artifacts/preview-report.json');
-  console.log('PASS: 24 legacy variant and 4 approved homepage responsive cases, full quiz, anchors, no JS, static output, favicon, 404 and disabled capture.');
+  console.log('PASS: 24 legacy variants, 8 homepage widths, all four collection flows, anchors, no JS, static output, favicon, 404 and disabled capture.');
 } finally {
   writeFileSync(join(output, 'preview-report.json'), JSON.stringify(report, null, 2));
   await browser.close();

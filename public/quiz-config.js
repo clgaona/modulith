@@ -6,8 +6,9 @@ window.MODULITH_QUIZ_CONFIG = Object.freeze({
   consentVersion: null,
   preview: false,
   collectionVisuals: Object.freeze({
-    esencial: { src: '/assets/collection-esencial-dollhouse-v1.webp', smallSrc: '/assets/collection-esencial-dollhouse-v1-small.webp' },
-    contemporanea: { src: '/assets/collection-contemporanea-dollhouse-v1.webp', smallSrc: '/assets/collection-contemporanea-dollhouse-v1-small.webp' },
-    signature: { src: '/assets/collection-signature-dollhouse-v1.webp', smallSrc: '/assets/collection-signature-dollhouse-v1-small.webp' }
+    esencial: { src: '/assets/esencial-dollhouse-v2.webp', smallSrc: '/assets/esencial-dollhouse-v2-small.webp' },
+    contemporanea: { src: '/assets/superior-dollhouse-v2.webp', smallSrc: '/assets/superior-dollhouse-v2-small.webp' },
+    signature: { src: '/assets/insignia-dollhouse-v2.webp', smallSrc: '/assets/insignia-dollhouse-v2-small.webp' },
+    custom: { src: '/assets/modulith-a-tu-medida-final.webp', smallSrc: '/assets/modulith-a-tu-medida-final-small.webp' }
   })
 });

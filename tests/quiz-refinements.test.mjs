@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
 import vm from 'node:vm';
 import sharp from 'sharp';
 
@@ -54,8 +53,8 @@ test('custom preferences and independent bathrooms survive result, request and r
   const changed = domain.selectCollection(a, 'signature');
   changed.configuration = 'with_study'; changed.levels = 1;
   const signature = domain.brief(changed);
-  assert.equal(signature.program.bedrooms, 4);
-  assert.equal(signature.program.bathrooms.private, 4);
+  assert.equal(signature.program.bedrooms, 3);
+  assert.equal(signature.program.bathrooms.private, 3);
   assert.equal(signature.program.double_height_social, true);
   assert.equal(signature.program.entertainment, true);
   assert.equal(signature.program.kitchen_layout, null);
@@ -85,21 +84,26 @@ test('topography uses five distinct local accessible SVG profiles with unchanged
   assert.match(read('public/quiz.css'), /quiz-option-topography .*min-height: 128px/);
 });
 
-test('three local responsive dollhouses decode correctly; custom card stays byte-identical', async () => {
+test('four approved assets have matching static and configured paths and decode at both responsive sizes', async () => {
   const html = read('src/approved/home.html');
   const configScope = { window: {} };
   vm.runInNewContext(read('public/quiz-config.js'), configScope);
-  for (const id of ['esencial', 'contemporanea', 'signature']) {
+  const names = { esencial: 'esencial-dollhouse-v2', contemporanea: 'superior-dollhouse-v2', signature: 'insignia-dollhouse-v2', custom: 'modulith-a-tu-medida-final' };
+  for (const [id, name] of Object.entries(names)) {
     const asset = configScope.window.MODULITH_QUIZ_CONFIG.collectionVisuals[id];
-    assert.ok(html.includes(`data-collection-visual="${id}"`));
-    for (const [path, width] of [[asset.src, 1536], [asset.smallSrc, 768]]) {
+    const figure = html.match(new RegExp(`data-collection-visual="${id}"[^]*?</figure>`))?.[0];
+    assert.ok(figure);
+    assert.equal(asset.src, `/assets/${name}.webp`);
+    assert.equal(asset.smallSrc, `/assets/${name}-small.webp`);
+    assert.ok(figure.includes(`src="${asset.src}"`));
+    assert.ok(figure.includes(`${asset.smallSrc} 768w, ${asset.src} 1448w`));
+    assert.match(figure, /alt="[^"]{30,}"/);
+    for (const [path, width] of [[asset.src, 1448], [asset.smallSrc, 768]]) {
       assert.match(path, /^\/assets\/[a-z0-9-]+\.webp$/);
       const metadata = await sharp(`public${path}`).metadata();
       assert.equal(metadata.width, width);
+      assert.equal(metadata.height, width * 3 / 4);
       assert.equal(metadata.format, 'webp');
     }
   }
-  const before = execFileSync('git', ['show', '52bfee3:src/approved/home.html'], { encoding: 'utf8' });
-  const card = text => text.match(/<article class="quiz-collection" aria-labelledby="collection-custom-title">[\s\S]*?<\/article>/)[0].replace(/\r\n/g, '\n');
-  assert.equal(card(html), card(before));
 });
