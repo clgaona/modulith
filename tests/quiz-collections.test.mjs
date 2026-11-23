@@ -13,8 +13,9 @@ const plain = value => JSON.parse(JSON.stringify(value));
 const hash = value => createHash('sha256').update(value).digest('hex');
 const complete = (collection = 'esencial') => ({
   ...domain.selectCollection(domain.blank(), collection),
-  intent: 'design_build', land: 'owned', municipality: 'Medellín', department: 'Antioquia',
-  design: 'none', topography: 'flat', levels: collection === 'esencial' ? 1 : 2,
+  ...(collection === 'custom' ? { intent: 'design_build', design: 'none' } : {}),
+  land: 'owned', municipality: 'Medellín', department: 'Antioquia',
+  topography: 'flat', levels: collection === 'esencial' ? 1 : 2,
   configuration: 'with_study', style: 'contemporary', materials: ['wood', 'stone'],
 });
 const syntheticContact = { name: 'Prueba Sintetica', email: 'prueba@example.com', whatsapp: '+57 300 000 0000', municipality: 'Medellín', department: 'Antioquia', authorization: true };
@@ -23,6 +24,8 @@ test('only section 7 changes; hero, sections 1-6, FAQ, closing and footer stay b
   const body = read('src/approved/home.html').replace(/\r\n/g, '\n');
   const outside = body.slice(0, body.indexOf('<section id="empieza"')) + body.slice(body.indexOf('<section id="preguntas"'));
   assert.equal(hash(outside), '416bdf411b0390fba018b1f004ec515dd54837eea810bf2a42b23ae5b29b2044');
+  const cards = body.slice(body.indexOf('id="quiz-application"'), body.indexOf('<form id="quiz-questions"'));
+  assert.equal(hash(cards), '346f1be98ba63e892bb2a30e906d434311e8ce41e4b20db7144dcb448dbe36e1');
 });
 
 test('collection entry has four equal actions and no preselected or hidden default category', () => {
@@ -67,11 +70,15 @@ test('all four flows keep useful questions, replace timing with declared topogra
   for (const collection of Object.keys(domain.collections)) {
     const answers = complete(collection);
     const flow = domain.questionsFor(answers);
-    assert.deepEqual(plain(flow.map(q => q.key)), ['intent', 'land', 'location', 'design', 'topography', 'program', 'style', 'materials']);
+    const keys = collection === 'custom'
+      ? ['intent', 'land', 'location', 'design', 'topography', 'program', 'style', 'materials']
+      : ['land', 'location', 'topography', 'program', 'style', 'materials'];
+    assert.deepEqual(plain(flow.map(q => q.key)), keys);
     for (let index = 0; index < flow.length; index++) assert.equal(domain.validateStep(index, answers), '', `${collection}/${index}`);
-    if (collection === 'esencial') assert.equal(flow[5].groups.some(group => group.key === 'levels'), false);
-    if (['contemporanea', 'signature'].includes(collection)) assert.deepEqual(plain(flow[5].groups.find(group => group.key === 'levels').options.map(o => o[0])), [1, 2]);
-    if (collection === 'custom') assert.equal(flow[5].custom, true);
+    const program = flow.find(question => question.key === 'program');
+    if (collection === 'esencial') assert.equal(program.groups.some(group => group.key === 'levels'), false);
+    if (['contemporanea', 'signature'].includes(collection)) assert.deepEqual(plain(program.groups.find(group => group.key === 'levels').options.map(o => o[0])), [1, 2]);
+    if (collection === 'custom') assert.equal(program.custom, true);
   }
   assert.equal(hash(JSON.stringify(domain.questions.slice(6))), '1e39524c0311e9ae8e400137d9645a622567da7f846651d033192e41eb7a7e00');
   for (const value of ['flat', 'rolling', 'mountainous', 'steep', 'unknown']) {
@@ -149,27 +156,38 @@ test('custom program stays independent; unknown quantities are null, not invente
   }
 });
 
-test('changing a collection resets only incompatible program answers, without mutating prior state', () => {
-  const original = complete('signature');
+test('changing collection clears custom-only answers and incompatible program values', () => {
+  const original = complete('custom');
   const snapshot = JSON.stringify(original);
   const changed = domain.selectCollection(original, 'esencial');
   assert.equal(JSON.stringify(original), snapshot);
-  assert.equal(changed.intent, original.intent);
+  assert.equal(changed.intent, '');
+  assert.equal(changed.design, '');
   assert.equal(changed.municipality, original.municipality);
   assert.equal(changed.topography, original.topography);
   assert.equal(changed.style, original.style);
   assert.deepEqual(plain(changed.materials), plain(original.materials));
   assert.equal(changed.configuration, '');
   assert.equal(changed.levels, 1);
-  assert.deepEqual(plain(domain.selectCollection(original, 'signature')), plain(original));
-  const custom = domain.selectCollection(original, 'custom');
+  const project = domain.brief({ ...changed, configuration: 'with_study', intent: original.intent, design: original.design });
+  assert.equal(project.project_type, 'adaptable_predesigned');
+  assert.equal(project.intent, null);
+  assert.equal(project.design, null);
+  assert.deepEqual(plain(domain.selectCollection(original, 'custom')), plain(original));
+  const custom = domain.selectCollection(changed, 'custom');
   assert.equal(custom.custom.bedrooms, null);
   assert.equal(custom.custom.levels, null);
+  assert.equal(custom.intent, '');
+  assert.equal(custom.design, '');
+  assert.match(domain.validateStep(0, custom), /Selecciona/);
 });
 
 test('brief consistency rejects contradictory bathrooms, room counts, social bathroom removal and area/cost assumptions', () => {
   const mutate = callback => { const project = plain(domain.brief(complete('signature'))); callback(project); assert.notEqual(domain.validateBrief(project), ''); };
   mutate(p => { p.collection_name = 'Modulith Superior'; });
+  mutate(p => { p.project_type = 'custom_design'; });
+  mutate(p => { p.intent = 'design_build'; });
+  mutate(p => { p.design = 'none'; });
   mutate(p => { p.program.bathrooms.private = 4; });
   mutate(p => { p.program.bedrooms = 4; });
   mutate(p => { p.program.study = false; });
@@ -195,6 +213,10 @@ test('all four pending deliverables point at the same project without fake asset
     const before = JSON.stringify(a);
     const result = domain.result(a);
     assert.equal(result.project.collection_name, domain.collections[collection].name);
+    assert.equal(result.proposal.title, 'Así imaginamos tu proyecto.');
+    assert.equal(result.proposal.summary, undefined);
+    assert.equal(result.profile.some(([title]) => title === 'Tu idea'), collection === 'custom');
+    assert.equal(result.profile.some(([title]) => title === 'Diseño actual'), collection === 'custom');
     assert.equal(JSON.stringify(a), before);
     assert.equal(result.deliverables.length, 4);
     assert.deepEqual(plain(result.deliverables.map(item => item.kind)), plain(result.project.requested_assets));
@@ -212,7 +234,8 @@ test('all four pending deliverables point at the same project without fake asset
   const result = html.slice(html.indexOf('data-quiz-pane="result"'), html.indexOf('<form id="quiz-contact"'));
   assert.equal((result.match(/data-concept-slot=/g) || []).length, 4);
   assert.doesNotMatch(result, /<img|<canvas|\.webp/);
-  assert.match(result, /Pendiente de estimar/);
+  assert.doesNotMatch(result, /Tu primera dirección|quiz-concept-summary|Pendiente de (generar|estimar|entrega)/);
+  assert.match(result, /Recibe tu propuesta con una primera visión arquitectónica y económica de tu casa\./);
 });
 
 test('optional timing reaches the canonical brief only when supplied; the six required contact fields remain', () => {

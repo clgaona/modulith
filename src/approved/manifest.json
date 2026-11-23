@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "source": "creative-sprint/round-1/prototype",
   "sourceHtmlSha256": "a27e4948e4e390f07195b0f98a17a9c5bf3068551e26d584f0485402fb344d8a",
-  "bodySha256": "687dc1ee6f5d909573ddce72006bc63368b1194c11cbc06d7682b44b12770c2e",
+  "bodySha256": "5105f88212c92ee0e42b391232c8e208ed36eda423362e018438d1f2501966b1",
   "revision": {
     "date": "2026-11-23",
-    "baseCommit": "e72055d",
-    "scope": "Interactive collection cards and local tonal adjustment for Esencial"
+    "baseCommit": "0a8d794",
+    "scope": "Adaptive collection quiz, concise project summary and inactive contact form"
   },
   "styles": [
     "styles.css",
@@ -69,8 +69,8 @@
     },
     {
       "path": "quiz.css",
-      "bytes": 23162,
-      "sha256": "9ab609a82871ccdd5966a735caf3df77e6c777e5f6367696e183eac9e5e7443a"
+      "bytes": 22271,
+      "sha256": "bb9990bba0f63133d3a6affda27d4146598c7d041714284bd72bef8590b014fb"
     },
     {
       "path": "faq.css",
@@ -124,8 +124,8 @@
     },
     {
       "path": "quiz-domain.js",
-      "bytes": 27351,
-      "sha256": "3c9aa6935b0e0d180273f618ffcd55fed296e501bb8b03304bddfaf440734904"
+      "bytes": 28596,
+      "sha256": "c198da4cf69ffb48ae46b18a37b8c33c9f8db7ecc153a45b7ee6aef119f6dc9c"
     },
     {
       "path": "quiz-transport.js",
@@ -134,8 +134,8 @@
     },
     {
       "path": "quiz.js",
-      "bytes": 21006,
-      "sha256": "08c7a3aaeebf1e6954ac65927d76290f9c82594c829128788aaf9624d4b59062"
+      "bytes": 18750,
+      "sha256": "a4dbba3ac9c632e392766e21576c9a961c764b1cab4de216514af4baf886efd5"
     },
     {
       "path": "faq-config.js",

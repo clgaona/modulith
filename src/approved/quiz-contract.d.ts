@@ -77,14 +77,10 @@ export interface HouseProgram {
 }
 
 /** Canonical input for all four future deliverables. No PII or cost unit rates. */
-export interface HouseBrief {
+export type HouseBrief = {
   schema_version: 'modulith-house-brief-v2';
-  collection: CollectionId;
-  collection_name: 'Modulith Esencial' | 'Modulith Superior' | 'Modulith Insignia' | 'A tu medida';
-  intent: Intent;
   land: Land;
   location: { municipality: string; department: string; source: 'user_declared' | 'contact_confirmed' } | null;
-  design: Design;
   timing: Timing | null;
   topography: { shape: Topography; source: 'user_declared'; verified: false };
   program: HouseProgram;
@@ -102,7 +98,10 @@ export interface HouseBrief {
     special_components_scope: 'not_defined';
   };
   requested_assets: ['concept_render', 'concept_plan', 'preliminary_investment', 'initial_route'];
-}
+} & (
+  | { collection: Exclude<CollectionId, 'custom'>; collection_name: 'Modulith Esencial' | 'Modulith Superior' | 'Modulith Insignia'; project_type: 'adaptable_predesigned'; intent: null; design: null }
+  | { collection: 'custom'; collection_name: 'A tu medida'; project_type: 'custom_design'; intent: Intent; design: Design }
+);
 
 export interface ContactInput {
   name: string;
@@ -129,7 +128,7 @@ export interface QuizResult {
   steps: string[];
   profile: Array<[string, string]>;
   context: string;
-  proposal: { title: string; summary: string };
+  proposal: { title: string };
   deliverables: Array<{ kind: AssetKind; status: 'not_generated'; project_schema_version: HouseBrief['schema_version']; collection: CollectionId }>;
 }
 

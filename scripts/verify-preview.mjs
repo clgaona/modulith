@@ -34,64 +34,140 @@ async function verifyApprovedQuiz(page, collection, width) {
     await card.locator('.collection-investment').click();
   }
   assert.equal(await page.locator('#quiz-collection-name').innerText(), name);
-  await page.getByLabel('Diseñar y construir mi casa', { exact: true }).check();
-  await page.locator('#quiz-next').click();
-  await page.locator('#quiz-back').click();
-  assert.equal(await page.getByLabel('Diseñar y construir mi casa', { exact: true }).isChecked(), true);
-  await page.locator('#quiz-next').click();
+  const custom = id === 'custom';
+  const total = custom ? 8 : 6;
+  const next = page.locator('#quiz-next');
+  const back = page.locator('#quiz-back');
+  async function verifyStep(number, title) {
+    assert.equal(await page.locator('#quiz-question').innerText(), title);
+    assert.equal(await page.locator('#quiz-step-count').innerText(), `Pregunta ${number} de ${total}`);
+    assert.deepEqual(await page.locator('#quiz-progress').evaluate(progress => [progress.value, progress.max]), [number, total]);
+    assert.equal(await next.locator('span').first().innerText(), number === total ? 'Ver mi resumen' : 'Continuar');
+  }
+  if (custom) {
+    await verifyStep(1, '¿Qué te gustaría hacer?');
+    await page.getByLabel('Diseñar y construir mi casa', { exact: true }).check();
+    await next.click();
+  }
+  await verifyStep(custom ? 2 : 1, '¿Ya tienes el lote?');
+  await next.click();
+  assert.match(await page.locator('#quiz-question-error').innerText(), /Selecciona una opción/);
   await page.getByLabel('Sí, ya es mío', { exact: true }).check();
-  await page.locator('#quiz-next').click();
+  await next.click();
+  await verifyStep(custom ? 3 : 2, '¿Dónde estaría el proyecto?');
+  await back.click();
+  assert.equal(await page.getByLabel('Sí, ya es mío', { exact: true }).isChecked(), true);
+  await next.click();
   await page.locator('#quiz-options').getByLabel('Ciudad o municipio', { exact: true }).fill('Ciudad de prueba');
   await page.locator('#quiz-options').getByLabel('Departamento', { exact: true }).fill('Departamento de prueba');
-  await page.locator('#quiz-next').click();
-  await page.getByLabel('Voy a empezar de cero', { exact: true }).check();
-  await page.locator('#quiz-next').click();
+  await next.click();
+  if (custom) {
+    await verifyStep(4, '¿Con qué cuentas para el diseño?');
+    await page.getByLabel('Ideas, bocetos o referencias', { exact: true }).check();
+    await next.click();
+  }
+  await verifyStep(custom ? 5 : 3, '¿Cómo es el terreno?');
   await page.getByLabel('Ondulado', { exact: true }).check();
-  await page.locator('#quiz-next').click();
+  await next.click();
+  await verifyStep(custom ? 6 : 4, custom ? '¿Cómo imaginas tu casa?' : `¿Cómo prefieres los espacios de ${name.replace('Modulith ', '')}?`);
   assert.equal(await page.locator('#quiz-collection-name').innerText(), name);
-  if (id === 'custom') {
+  if (custom) {
     assert.equal(await page.locator('.quiz-counter').count(), 5);
+    for (let change = 0; change < 3; change++) await page.getByRole('button', { name: 'Aumentar habitaciones' }).click();
+    for (let change = 0; change < 2; change++) await page.getByRole('button', { name: 'Aumentar niveles' }).click();
   } else {
     await page.getByLabel('Habitaciones y estudio', { exact: true }).selectOption('with_study');
     if (id !== 'esencial') await page.getByLabel('Niveles', { exact: true }).selectOption('2');
+    else assert.equal(await page.getByLabel('Niveles', { exact: true }).count(), 0);
   }
-  await page.locator('#quiz-next').click();
+  await next.click();
+  await verifyStep(total - 1, '¿Qué estilo te atrae más?');
+  await back.click();
+  if (custom) assert.equal(await page.locator('#quiz-custom-bedrooms').innerText(), '3');
+  else assert.equal(await page.getByLabel('Habitaciones y estudio', { exact: true }).inputValue(), 'with_study');
+  await next.click();
   assert.equal(await page.locator('.quiz-option-image').count(), 5);
   assert.equal(await page.locator('#quiz-options').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length), 1);
   await page.getByRole('radio', { name: 'Contemporáneo', exact: true }).check();
-  await page.locator('#quiz-next').click();
+  await next.click();
+  await verifyStep(total, '¿Qué materiales te gustaría que tuvieran más presencia?');
   assert.equal(await page.locator('.quiz-option-image').count(), 5);
   await page.getByRole('checkbox', { name: 'Madera y tonos cálidos', exact: true }).check();
   await page.getByRole('checkbox', { name: 'Piedra y texturas naturales', exact: true }).check();
   await page.getByRole('checkbox', { name: 'Metal y vidrio', exact: true }).click();
   assert.equal(await page.getByRole('checkbox', { name: 'Metal y vidrio', exact: true }).isChecked(), false);
   assert.match(await page.locator('#quiz-material-hint').innerText(), /hasta dos/);
-  await page.locator('#quiz-next').click();
+  await next.click();
   assert.equal(await page.locator('#empieza').getAttribute('data-quiz-view'), 'result');
   const result = await page.locator('#quiz-result-context').innerText();
   assert.ok(result.startsWith(name));
   assert.match(result, /Contemporáneo.*Madera.*Piedra/);
-  if (bedrooms) assert.ok(result.includes(`${bedrooms} ${bedrooms === 1 ? 'habitación' : 'habitaciones'}`));
-  assert.ok((await page.locator('#quiz-concept-summary').innerText()).startsWith(name));
+  const rooms = bedrooms ?? 3;
+  assert.match(result, new RegExp(` · ${id === 'esencial' ? '1 nivel' : '2 niveles'} · ${rooms} ${rooms === 1 ? 'habitación' : 'habitaciones'}`));
+  assert.equal(await page.locator('#quiz-result-title').innerText(), 'Así imaginamos tu proyecto.');
+  assert.doesNotMatch(await page.locator('.quiz-result').innerText(), /Tu primera dirección|Una base para revisar|Pendiente de (generar|estimar|entrega)/);
+  assert.deepEqual(await page.locator('[data-concept-slot] h4').allTextContents(), ['Render conceptual', 'Planta conceptual', 'Estimación preliminar de inversión', 'Ruta inicial']);
   await page.locator('.quiz-profile summary').click();
   assert.equal(await page.locator('#quiz-result-profile dd').first().innerText(), name);
   assert.equal(await page.locator('[data-concept-slot]').count(), 4);
   assert.equal(await page.locator('[data-quiz-pane="result"] img').count(), 0);
   assert.deepEqual(await page.locator('[data-concept-slot]').evaluateAll(slots => slots.map(slot => slot.dataset.projectCollection)), Array(4).fill(id));
-  if (id !== 'contemporanea') return;
+  const profile = await page.locator('#quiz-result-profile dt').allTextContents();
+  assert.equal(profile.includes('Tu idea'), custom);
+  assert.equal(profile.includes('Diseño actual'), custom);
+  const measure = width === 390 || width === 1440;
+  if (measure) {
+    await page.locator('.quiz-profile summary').click();
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    await page.locator('[data-quiz-pane="result"]').screenshot({ path: join(output, `quiz-resumen-${width}.png`) });
+  }
+  if (custom) {
+    await page.locator('#quiz-change-collection').click();
+    await page.locator('a[data-collection-choice="esencial"]').click();
+    assert.equal(await page.locator('#quiz-step-count').innerText(), 'Pregunta 1 de 6');
+    assert.equal(await page.getByLabel('Sí, ya es mío', { exact: true }).isChecked(), true);
+    await back.click();
+    await card.click();
+    await verifyStep(1, '¿Qué te gustaría hacer?');
+    assert.equal(await page.locator('#quiz-options input:checked').count(), 0);
+  }
+  if (!measure) return;
   await page.locator('#quiz-receive').click();
-  await page.locator('#quiz-submit').click();
+  assert.equal(await page.locator('#quiz-submit').isDisabled(), true);
+  assert.equal(await page.locator('#quiz-consent').isChecked(), false);
+  assert.doesNotMatch(await page.locator('#quiz-contact').innerText(), /Envío no disponible/);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+  await page.locator('#quiz-contact').screenshot({ path: join(output, `quiz-contacto-${width}.png`) });
+  const privacy = page.locator('#quiz-contact a[href="/privacidad/"]');
+  assert.equal(await privacy.count(), 1);
+  const [policyPage] = await Promise.all([page.waitForEvent('popup'), privacy.click()]);
+  await policyPage.waitForURL(`${base}/privacidad/`);
+  assert.equal(await policyPage.locator('h1').innerText(), 'Política de Tratamiento de Datos Personales');
+  await policyPage.close();
+  await page.locator('#quiz-name').focus();
+  await page.locator('#quiz-email').focus();
   assert.equal(await page.locator('#quiz-name-error').isVisible(), true);
   await page.locator('#quiz-name').fill('Prueba Sintetica');
+  assert.equal(await page.locator('#quiz-name-error').isVisible(), false);
   await page.locator('#quiz-email').fill('prueba@example.com');
   await page.locator('#quiz-whatsapp').fill('+57 300 000 0000');
   await page.locator('#quiz-timing').selectOption('6_12');
   assert.equal(await page.locator('#quiz-contact-city').inputValue(), 'Ciudad de prueba');
   assert.equal(await page.locator('#quiz-contact-department').inputValue(), 'Departamento de prueba');
   await page.locator('#quiz-consent').check();
-  await page.locator('#quiz-submit').click();
-  await page.locator('#quiz-submit-error').waitFor({ state: 'visible' });
-  assert.match(await page.locator('#quiz-submit-error').innerText(), /no recibe solicitudes/);
+  await page.getByRole('button', { name: 'Volver a mi resumen' }).click();
+  assert.equal(await page.locator('#quiz-result-context').innerText(), result);
+  await page.locator('#quiz-receive').click();
+  assert.equal(await page.locator('#quiz-name').inputValue(), 'Prueba Sintetica');
+  assert.equal(await page.locator('#quiz-timing').inputValue(), '6_12');
+  assert.equal(await page.locator('#quiz-consent').isChecked(), true);
+  const postAttempts = [];
+  page.on('request', request => { if (request.method() === 'POST') postAttempts.push(request.url()); });
+  await page.locator('#quiz-whatsapp').press('Enter');
+  await page.locator('#quiz-contact').evaluate(form => form.requestSubmit());
+  assert.equal(await page.locator('#quiz-submit').isDisabled(), true);
+  assert.equal(await page.locator('#empieza').getAttribute('data-quiz-view'), 'contact');
+  assert.deepEqual(postAttempts, []);
 }
 
 async function verifyCollectionCards(page, width) {

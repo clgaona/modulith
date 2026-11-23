@@ -2,7 +2,7 @@ import type { HouseBrief, QuizAnswers } from '../src/approved/quiz-contract';
 
 // Local non-personal fixture: compile-check the canonical project shape.
 export const customExample = {
-  schema_version: 'modulith-house-brief-v2', collection: 'custom', collection_name: 'A tu medida', intent: 'explore', land: 'searching',
+  schema_version: 'modulith-house-brief-v2', collection: 'custom', collection_name: 'A tu medida', project_type: 'custom_design', intent: 'explore', land: 'searching',
   location: null, design: 'references', timing: null,
   topography: { shape: 'unknown', source: 'user_declared', verified: false },
   program: {
@@ -19,8 +19,8 @@ export const customExample = {
 } satisfies HouseBrief;
 
 export const collectionExample = {
-  collection: 'esencial', intent: 'design_build', land: 'owned', municipality: '', department: '', locationUnknown: true,
-  design: 'none', topography: 'flat', timing: '', configuration: 'with_study', levels: 1,
+  collection: 'esencial', intent: '', land: 'owned', municipality: '', department: '', locationUnknown: true,
+  design: '', topography: 'flat', timing: '', configuration: 'with_study', levels: 1,
   custom: { levels: null, bedrooms: null, study: null, privateBathrooms: null, socialBathrooms: null, parking: null, areaM2: null, socialHeight: null, kitchen: null, entertainment: null, exterior: 'unknown', otherSpaces: '' },
   style: 'contemporary', materials: ['wood'],
 } satisfies QuizAnswers;

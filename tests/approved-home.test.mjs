@@ -20,7 +20,7 @@ const config = configScope.window.MODULITH_QUIZ_CONFIG;
 const transportScope = { module: { exports: {} }, URLSearchParams };
 vm.runInNewContext(read('public/quiz-transport.js'), transportScope);
 
-const answers = () => ({ ...domain.selectCollection(domain.blank(), 'contemporanea'), intent: 'design_build', land: 'owned', municipality: 'Ciudad de prueba', department: 'Departamento de prueba', design: 'none', timing: '', topography: 'rolling', configuration: 'with_study', levels: 2, style: 'contemporary', materials: ['wood', 'stone'] });
+const answers = () => ({ ...domain.selectCollection(domain.blank(), 'contemporanea'), land: 'owned', municipality: 'Ciudad de prueba', department: 'Departamento de prueba', timing: '', topography: 'rolling', configuration: 'with_study', levels: 2, style: 'contemporary', materials: ['wood', 'stone'] });
 const contact = () => ({ name: 'Prueba Sintetica', email: 'prueba@example.com', whatsapp: '+57 300 000 0000', municipality: 'Medellín', department: 'Antioquia', authorization: true });
 
 test('Astro renders the approved body unchanged, without old homepage styles', () => {
@@ -89,19 +89,23 @@ test('final refinements preserve copy, disclosures in the quiz and protected sec
   assert.equal(hash(protectedBlock('preguntas', 'conversemos')), 'd26b1052b00d333f1442cc974f0561bbbf3a211bde4652eecc74e77c503b5306');
 });
 
-test('the eight-step adaptive quiz validates program and produces the canonical project', () => {
+test('the adaptive quiz validates the six collection steps and produces the canonical project', () => {
   assert.equal(domain.questions.length, 8);
   assert.equal(domain.questions[4].key, 'topography');
   assert.equal(domain.questions[5].key, 'program');
   assert.equal(domain.questions[6].key, 'style');
   assert.equal(domain.questions[7].key, 'materials');
   const a = answers();
-  for (let step = 0; step < 8; step++) assert.equal(domain.validateStep(step, a), '');
+  assert.equal(domain.questionsFor(a).length, 6);
+  for (let step = 0; step < 6; step++) assert.equal(domain.validateStep(step, a), '');
   const result = domain.result(a);
   assert.match(result.context, /Modulith Superior.*Contemporáneo.*Madera.*Piedra.*2 niveles.*2 habitaciones.*Con estudio/);
   assert.equal(result.steps.length, 3);
   const brief = domain.brief(a);
   assert.equal(brief.schema_version, 'modulith-house-brief-v2');
+  assert.equal(brief.project_type, 'adaptable_predesigned');
+  assert.equal(brief.intent, null);
+  assert.equal(brief.design, null);
   assert.equal(brief.program.levels, 2);
   assert.equal(brief.collection_name, 'Modulith Superior');
   assert.equal(brief.program.bedrooms, 2);
@@ -109,7 +113,7 @@ test('the eight-step adaptive quiz validates program and produces the canonical 
   assert.deepEqual(plain(brief.program.bathrooms), { private: 2, social: 1 });
   assert.deepEqual(plain(brief.requested_assets), ['concept_render', 'concept_plan', 'preliminary_investment', 'initial_route']);
   a.levels = null;
-  assert.notEqual(domain.validateStep(5, a), '');
+  assert.notEqual(domain.validateStep(3, a), '');
   assert.throws(() => domain.result(a), /Incomplete quiz/);
 });
 
@@ -213,9 +217,11 @@ test('the exact consent links to the full policy without activating capture', ()
   assert.match(html, /href="\/privacidad\/" target="_blank" rel="noopener"/);
   assert.match(read('public/app.js'), /if \(link\.getAttribute\('href'\) === '\/privacidad\/'\) return;/);
   assert.doesNotMatch(html + read('public/quiz.js'), /quiz-visual-status|quiz-preview-notice|Vista previa: usa datos ficticios|Todavía no hay activos personalizados generados/);
-  assert.match(html, /Envío no disponible/);
-  assert.match(html, /Pendiente de generar/);
-  assert.match(html, /Pendiente de entrega/);
+  const form = html.match(/<form id="quiz-contact"[^]*?<\/form>/)[0];
+  assert.equal((form.match(/href="\/privacidad\/"/g) || []).length, 1);
+  assert.match(form, /id="quiz-submit"[^>]+\bdisabled\b/);
+  assert.match(form, /Volver a mi resumen/);
+  assert.doesNotMatch(html, /Envío no disponible|Pendiente de generar|Pendiente de entrega/);
 });
 
 test('capture and all local success simulations are disabled without network or storage', async () => {

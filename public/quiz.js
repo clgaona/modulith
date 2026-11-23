@@ -2,17 +2,15 @@
   const section = document.querySelector('#empieza');
   const domain = window.ModulithQuizDomain;
   const config = window.MODULITH_QUIZ_CONFIG;
-  if (!section || !domain || !config || !window.ModulithQuizTransport) return;
+  if (!section || !domain || !config) return;
   const byId = id => document.getElementById(id);
-  const transport = window.ModulithQuizTransport.create();
   let answers = domain.blank();
   const panes = [...section.querySelectorAll('[data-quiz-pane]')];
   const contactForm = byId('quiz-contact');
   const errorIds = { name: 'quiz-name-error', email: 'quiz-email-error', whatsapp: 'quiz-whatsapp-error', municipality: 'quiz-contact-city-error', department: 'quiz-contact-department-error', authorization: 'quiz-consent-error', timing: 'quiz-timing-error' };
   const inputIds = { name: 'quiz-name', email: 'quiz-email', whatsapp: 'quiz-whatsapp', municipality: 'quiz-contact-city', department: 'quiz-contact-department', authorization: 'quiz-consent', timing: 'quiz-timing' };
+  const prefilledLocation = { municipality: '', department: '' };
   let index = 0;
-  let busy = false;
-  let attemptId = null;
   const node = (tag, text, className) => {
     const element = document.createElement(tag);
     if (text !== undefined) element.textContent = text;
@@ -150,8 +148,8 @@
     byId('quiz-question').textContent = question.title;
     byId('quiz-collection-name').textContent = domain.collections[answers.collection].name;
     byId('quiz-step-count').textContent = `Pregunta ${index + 1} de ${flow.length}`;
-    byId('quiz-progress').value = index + 1;
     byId('quiz-progress').max = flow.length;
+    byId('quiz-progress').value = index + 1;
     byId('quiz-question-error').hidden = true;
     const options = byId('quiz-options');
     options.replaceChildren();
@@ -223,21 +221,19 @@
     const backLabel = index === 0 ? 'Volver a las colecciones' : 'Pregunta anterior';
     byId('quiz-back').setAttribute('aria-label', backLabel);
     byId('quiz-back').title = backLabel;
-    byId('quiz-next').firstElementChild.textContent = index === flow.length - 1 ? 'Ver mi síntesis' : 'Continuar';
+    byId('quiz-next').firstElementChild.textContent = index === flow.length - 1 ? 'Ver mi resumen' : 'Continuar';
     show('question', 'quiz-question');
   }
   function renderResult() {
     const route = domain.result(answers);
     byId('quiz-result-title').textContent = route.proposal.title;
     byId('quiz-result-context').textContent = route.context;
-    byId('quiz-concept-summary').textContent = route.proposal.summary;
     byId('quiz-result-profile').replaceChildren(...route.profile.map(([title, value]) => {
       const entry = node('div');
       entry.append(node('dt', title), node('dd', value));
       return entry;
     }));
     section.querySelectorAll('[data-concept-slot]').forEach(slot => { slot.dataset.projectCollection = route.project.collection; slot.dataset.projectSchema = route.project.schema_version; });
-    byId('quiz-investment-context').textContent = route.project.investment.public_collection_reference ? 'La referencia de esta colección es orientativa. La inversión de tu proyecto sigue pendiente de estimar según su alcance y terreno.' : 'La inversión se revisará con el programa, el área y las características que elegiste.';
     show('result', 'quiz-result-title');
   }
   const collectionLinks = [...section.querySelectorAll('[data-collection-choice]')];
@@ -245,7 +241,6 @@
     answers = domain.selectCollection(answers, link.dataset.collectionChoice);
     collectionLinks.forEach(choice => choice.toggleAttribute('data-selected', choice === link));
     byId('quiz-consent').checked = false;
-    attemptId = null;
     index = 0;
     renderQuestion();
   }
@@ -271,74 +266,39 @@
   byId('quiz-edit').addEventListener('click', () => {
     index = 0;
     byId('quiz-consent').checked = false;
-    attemptId = null;
     renderQuestion();
   });
   byId('quiz-change-collection').addEventListener('click', () => show('start', 'quiz-title'));
   byId('quiz-receive').addEventListener('click', () => {
     for (const key of ['municipality', 'department']) {
       const input = byId(inputIds[key]);
-      if (!input.value.trim() && !answers.locationUnknown) input.value = answers[key];
+      if (input.value === prefilledLocation[key]) {
+        input.value = answers.locationUnknown ? '' : answers[key];
+        prefilledLocation[key] = input.value;
+      }
     }
     byId('quiz-timing').value = answers.timing;
-    clearFieldErrors();
-    byId('quiz-consent').checked = false;
-    byId('quiz-submit-error').hidden = true;
-    byId('quiz-submit-status').textContent = '';
     show('contact', 'quiz-contact-title');
   });
   byId('quiz-timing').addEventListener('change', event => { answers.timing = event.target.value; });
   byId('quiz-return').addEventListener('click', renderResult);
-  function clearFieldErrors() {
-    Object.entries(errorIds).forEach(([key, id]) => { byId(id).hidden = true; byId(inputIds[key]).removeAttribute('aria-invalid'); });
+  for (const [key, id] of Object.entries(inputIds)) {
+    const input = byId(id);
+    const error = byId(errorIds[key]);
+    const validateField = () => {
+      const contact = Object.fromEntries(new FormData(contactForm));
+      contact.authorization = byId(inputIds.authorization).checked;
+      const message = domain.validateContact(contact)[key];
+      error.textContent = message || '';
+      error.hidden = !message;
+      if (message) input.setAttribute('aria-invalid', 'true');
+      else input.removeAttribute('aria-invalid');
+    };
+    input.addEventListener('blur', validateField);
+    input.addEventListener('input', () => { if (!error.hidden) validateField(); });
   }
-  function displayFieldErrors(errors) {
-    clearFieldErrors();
-    let first;
-    Object.entries(errors).forEach(([key, text]) => {
-      if (!errorIds[key] || byId(inputIds[key]).disabled) return;
-      byId(errorIds[key]).textContent = text;
-      byId(errorIds[key]).hidden = false;
-      byId(inputIds[key]).setAttribute('aria-invalid', 'true');
-      first ||= byId(inputIds[key]);
-    });
-    first?.focus();
-  }
-  function setBusy(value) {
-    busy = value;
-    byId('quiz-contact-fields').disabled = value;
-    byId('quiz-submit').disabled = value;
-    byId('quiz-return').disabled = value;
-    contactForm.setAttribute('aria-busy', String(value));
-    byId('quiz-submit').firstElementChild.textContent = value ? 'Comprobando…' : 'Recibir mi propuesta';
-  }
-  contactForm.addEventListener('submit', async event => {
-    event.preventDefault();
-    if (busy) return;
-    const data = new FormData(contactForm);
-    const contact = { name: data.get('name') || '', email: data.get('email') || '', whatsapp: data.get('whatsapp') || '', municipality: data.get('municipality') || '', department: data.get('department') || '', timing: data.get('timing') || '', authorization: byId('quiz-consent').checked, website: data.get('website') || '' };
-    const errors = domain.validateContact(contact);
-    byId('quiz-submit-error').hidden = true;
-    if (Object.keys(errors).length) {
-      displayFieldErrors(errors);
-      byId('quiz-submit-error').textContent = 'Revisa los campos señalados para continuar.';
-      byId('quiz-submit-error').hidden = false;
-      return;
-    }
-    clearFieldErrors();
-    attemptId ||= window.crypto.randomUUID();
-    let response;
-    setBusy(true);
-    try {
-      // Integration boundary only. The current transport is unconditionally inert.
-      const request = domain.proposalRequest(answers, contact, config, attemptId);
-      response = await transport.submit(request);
-    } catch { response = { ok: false, code: 'unavailable' }; }
-    setBusy(false);
-    byId('quiz-submit-status').textContent = '';
-    byId('quiz-submit-error').textContent = response.code === 'disabled' ? 'El formulario aún no recibe solicitudes. No se han enviado ni guardado tus datos.' : 'El envío no está disponible. Puedes volver a tu síntesis.';
-    byId('quiz-submit-error').hidden = false;
-  });
+  // Capture remains disabled until a reviewed submission flow is connected.
+  contactForm.addEventListener('submit', event => event.preventDefault());
   section.querySelectorAll('[data-collection-visual]').forEach(figure => {
     const image = figure.querySelector('img');
     const asset = config.collectionVisuals?.[figure.dataset.collectionVisual];

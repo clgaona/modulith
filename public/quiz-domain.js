@@ -15,10 +15,10 @@
     privateBathrooms: { min: 0, max: 12 }, socialBathrooms: { min: 0, max: 6 }, parking: { min: 0, max: 8 }
   });
   const questions = [
-    { key: 'intent', title: '¿Qué te gustaría hacer?', options: [['design_build', 'Diseñar y construir mi casa'], ['have_design', 'Avanzar con un diseño que ya tengo'], ['find_land', 'Encontrar el lote para mi casa'], ['explore', 'Explorar posibilidades antes de decidir']] },
+    { key: 'intent', customOnly: true, title: '¿Qué te gustaría hacer?', options: [['design_build', 'Diseñar y construir mi casa'], ['have_design', 'Avanzar con un diseño que ya tengo'], ['find_land', 'Encontrar el lote para mi casa'], ['explore', 'Explorar posibilidades antes de decidir']] },
     { key: 'land', title: '¿Ya tienes el lote?', options: [['owned', 'Sí, ya es mío'], ['buying', 'Estoy por comprarlo'], ['searching', 'Lo estoy buscando'], ['none', 'Aún no he empezado a buscar']] },
     { key: 'location', title: '¿Dónde estaría el proyecto?' },
-    { key: 'design', title: '¿Con qué cuentas para el diseño?', options: [['none', 'Voy a empezar de cero'], ['references', 'Ideas, bocetos o referencias'], ['preliminary', 'Un diseño inicial'], ['advanced', 'Un diseño arquitectónico avanzado']] },
+    { key: 'design', customOnly: true, title: '¿Con qué cuentas para el diseño?', options: [['none', 'Voy a empezar de cero'], ['references', 'Ideas, bocetos o referencias'], ['preliminary', 'Un diseño inicial'], ['advanced', 'Un diseño arquitectónico avanzado']] },
     { key: 'topography', title: '¿Cómo es el terreno?', hint: 'Cuéntanos cómo lo ves. Esta descripción no reemplaza un estudio del terreno.', options: [
       ['flat', 'Plano', { description: 'Superficie prácticamente horizontal.', vector: 'topography-flat' }],
       ['rolling', 'Ondulado', { description: 'Cambios suaves de nivel.', vector: 'topography-rolling' }],
@@ -59,12 +59,12 @@
   function selectCollection(answers, collection) {
     if (!Object.hasOwn(collections, collection)) throw new Error('Unknown collection');
     if (answers.collection === collection) return { ...answers };
-    return { ...answers, collection, configuration: '', levels: collection === 'esencial' ? 1 : null, custom: blankCustom() };
+    return { ...answers, collection, intent: '', design: '', configuration: '', levels: collection === 'esencial' ? 1 : null, custom: blankCustom() };
   }
   function questionsFor(answers) {
     if (!Object.hasOwn(collections, answers.collection)) return [];
     const selected = collections[answers.collection];
-    return questions.map(question => {
+    return questions.filter(question => !question.customOnly || answers.collection === 'custom').map(question => {
       if (question.key !== 'program') return question;
       if (answers.collection === 'custom') return { ...question, custom: true, hint: 'Lo que aún no hayas decidido puede quedar por definir.' };
       const bedrooms = selected.roomSlots - 1;
@@ -142,9 +142,10 @@
     const custom = answers.collection === 'custom';
     const project = {
       schema_version: 'modulith-house-brief-v2', collection: answers.collection, collection_name: selected.name,
-      intent: answers.intent, land: answers.land,
+      project_type: custom ? 'custom_design' : 'adaptable_predesigned',
+      intent: custom ? answers.intent : null, land: answers.land,
       location: answers.locationUnknown ? null : { municipality: answers.municipality.trim(), department: answers.department.trim(), source: 'user_declared' },
-      design: answers.design, timing: answers.timing || null,
+      design: custom ? answers.design : null, timing: answers.timing || null,
       topography: { shape: answers.topography, source: 'user_declared', verified: false },
       program: programFor(answers),
       area: {
@@ -162,6 +163,9 @@
   }
   function validateBrief(project) {
     if (!project || !Object.hasOwn(collections, project.collection) || project.schema_version !== 'modulith-house-brief-v2') return 'Categoría o versión inválida.';
+    if (project.collection === 'custom') {
+      if (project.project_type !== 'custom_design' || !validEnum('intent', project.intent) || !validEnum('design', project.design)) return 'Completa la intención y el diseño previo del proyecto personalizado.';
+    } else if (project.project_type !== 'adaptable_predesigned' || project.intent !== null || project.design !== null) return 'La colección debe registrarse como una vivienda prediseñada adaptable.';
     const selected = collections[project.collection];
     if (project.collection_name !== undefined && project.collection_name !== selected.name) return 'El nombre comercial no coincide con la colección.';
     const program = project.program;
@@ -196,10 +200,12 @@
   function result(answers) {
     const project = brief(answers);
     const program = project.program;
-    const selected = collections[project.collection];
     let stage = 'Tu proyecto está en etapa de definición.';
     let steps = ['Escribe los espacios y prioridades que quieres conservar.', 'Reúne información de los lotes que te interesan para revisar sus condiciones.', 'Separa lo que destinarías al lote y a la vivienda antes de cerrar un diseño.'];
-    if (project.land === 'owned') {
+    if (project.land === 'owned' && project.project_type === 'adaptable_predesigned') {
+      stage = 'Tu proyecto está en etapa de adaptación.';
+      steps = ['Reúne los documentos del lote.', 'Revisa cómo se adapta la colección que elegiste a las condiciones del terreno.', 'Define el alcance antes de preparar la inversión y el cronograma.'];
+    } else if (project.land === 'owned') {
       stage = ['preliminary', 'advanced'].includes(project.design) ? 'Tu proyecto está en etapa de preparación.' : 'Tu proyecto está en etapa de diseño.';
       steps = ['Reúne los documentos del lote y los diseños o referencias que ya tienes.', 'Revisa el programa y las condiciones del terreno con los profesionales del proyecto.', 'Define el alcance antes de desarrollar diseño, inversión y cronograma.'];
     } else if (project.land === 'buying') steps = ['Reúne la información del lote que estás comprando.', 'Revisa si sus condiciones responden al programa que imaginas.', 'Aclara las dudas sobre el terreno antes de comprometer el diseño.'];
@@ -211,7 +217,10 @@
     const areaLabel = project.area.habitable_covered_m2 === null ? 'Pendiente de estimación' : `${project.area.habitable_covered_m2} m² habitables cubiertos`;
     const programLabels = [numberLabel(program.levels, 'niveles'), numberLabel(program.bedrooms, 'habitaciones'), program.study === null ? 'Estudio por definir' : program.study ? 'Con estudio' : 'Sin estudio'];
     const profile = [
-      ['Tu elección', selected.name], ['Tu idea', label('intent', project.intent)], ['Ubicación', place], ['Lote', label('land', project.land)], ['Diseño actual', label('design', project.design)],
+      ['Tu elección', project.collection_name],
+      ...(project.intent === null ? [] : [['Tu idea', label('intent', project.intent)]]),
+      ['Ubicación', place], ['Lote', label('land', project.land)],
+      ...(project.design === null ? [] : [['Diseño actual', label('design', project.design)]]),
       ['Topografía declarada', `${label('topography', project.topography.shape)} · sin verificar`],
       ['Niveles', programLabels[0]], ['Habitaciones', programLabels[1]], ['Estudio', programLabels[2]],
       ['Baños privados', numberLabel(program.bathrooms.private, 'baños privados')], ['Baños sociales', numberLabel(program.bathrooms.social, 'baños sociales')],
@@ -226,8 +235,15 @@
     if (project.timing) profile.push(['Cuándo empezar', label('timing', project.timing)]);
     return {
       project, stage, steps, profile,
-      proposal: { title: 'Ya tenemos una primera dirección para tu casa.', summary: `${selected.name}: ${programLabels.join(' · ')}. Una base para revisar junto con tu lote, tus referencias y tu forma de vivir.` },
-      context: [selected.name, label('style', project.preferences.style), materialLabels, ...programLabels].join(' · '),
+      proposal: { title: 'Así imaginamos tu proyecto.' },
+      context: [
+        project.collection_name,
+        project.preferences.style !== 'unsure' && label('style', project.preferences.style),
+        !project.preferences.materials.includes('unsure') && materialLabels,
+        program.levels !== null && programLabels[0],
+        program.bedrooms !== null && programLabels[1],
+        program.study === true && programLabels[2]
+      ].filter(Boolean).join(' · '),
       deliverables: project.requested_assets.map(kind => ({ kind, status: 'not_generated', project_schema_version: project.schema_version, collection: project.collection }))
     };
   }
