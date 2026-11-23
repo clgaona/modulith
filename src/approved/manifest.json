@@ -5,8 +5,8 @@
   "bodySha256": "5105f88212c92ee0e42b391232c8e208ed36eda423362e018438d1f2501966b1",
   "revision": {
     "date": "2026-11-23",
-    "baseCommit": "0a8d794",
-    "scope": "Adaptive collection quiz, concise project summary and inactive contact form"
+    "baseCommit": "10e29ad",
+    "scope": "Copy for collection program and conceptual reference questions"
   },
   "styles": [
     "styles.css",
@@ -124,8 +124,8 @@
     },
     {
       "path": "quiz-domain.js",
-      "bytes": 28596,
-      "sha256": "c198da4cf69ffb48ae46b18a37b8c33c9f8db7ecc153a45b7ee6aef119f6dc9c"
+      "bytes": 28373,
+      "sha256": "82d3cf7419c20b809c39f78d64c5e5529712376040fac9ff7811015f44a3e253"
     },
     {
       "path": "quiz-transport.js",
@@ -134,8 +134,8 @@
     },
     {
       "path": "quiz.js",
-      "bytes": 18750,
-      "sha256": "a4dbba3ac9c632e392766e21576c9a961c764b1cab4de216514af4baf886efd5"
+      "bytes": 18711,
+      "sha256": "8ca1943fe7653a8180e78f7995e4dc666c5f4ad716323e88603f3b124ac3c612"
     },
     {
       "path": "faq-config.js",

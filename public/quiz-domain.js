@@ -70,7 +70,6 @@
       const bedrooms = selected.roomSlots - 1;
       return {
         ...question, title: `¿Cómo prefieres los espacios de ${selected.name.replace('Modulith ', '')}?`,
-        hint: answers.collection === 'esencial' ? 'Un nivel, con baño social. El estudio no lleva baño privado.' : 'Cada habitación tiene baño privado. El estudio no lleva baño privado y el baño social se mantiene.',
         groups: [
           { key: 'configuration', title: 'Habitaciones y estudio', options: [['with_study', `${bedrooms} ${bedrooms === 1 ? 'habitación' : 'habitaciones'} + estudio`], ['all_bedrooms', `${selected.roomSlots} habitaciones`]] },
           ...(selected.levels.length > 1 ? [{ key: 'levels', title: 'Niveles', options: [[1, 'Un nivel'], [2, 'Dos niveles']] }] : [])

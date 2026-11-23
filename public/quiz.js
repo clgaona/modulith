@@ -216,7 +216,7 @@
         } else label.append(input, node('span', text));
         options.append(label);
       });
-      if (question.options.some(option => option[2]?.image)) options.append(node('p', 'Referencias conceptuales generadas con IA, no obras de Modulith.', 'quiz-reference-note'));
+      if (question.options.some(option => option[2]?.image)) options.append(node('p', 'Referencias conceptuales.', 'quiz-reference-note'));
     }
     const backLabel = index === 0 ? 'Volver a las colecciones' : 'Pregunta anterior';
     byId('quiz-back').setAttribute('aria-label', backLabel);
