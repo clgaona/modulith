@@ -43,7 +43,9 @@ test('collection entry has four equal actions and no preselected or hidden defau
   }
   assert.match(start, /Representación conceptual · no es un plano ejecutivo/);
   assert.doesNotMatch(start, /En preparación|Referencia orientativa/);
-  assert.match(start, /pendientes de validación comercial/);
+  assert.match(html, /<p>Elige una colección o empieza a tu medida\.<\/p>/);
+  assert.equal((start.match(/class="collection-levels">Un nivel\.<\/p>/g) || []).length, 3);
+  assert.match(start, /class="quiz-collection-note">Precios orientativos para viviendas terminadas con acabados medios\. El valor definitivo dependerá del diseño, las especificaciones y las condiciones particulares del terreno\.<\/p>/);
   assert.match(start, /modulith-a-tu-medida-final\.webp/);
   for (const label of ['Desde COP $275 millones', 'Desde COP $545 millones', 'Desde COP $1150 millones', 'Por estimar']) assert.ok(start.includes(label));
   assert.doesNotMatch(start, /quiz-concept-render|quiz-concept-plan|Recomendado|precio garantizado/i);
