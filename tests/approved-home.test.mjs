@@ -34,7 +34,7 @@ test('Astro renders the approved body unchanged, without old homepage styles', (
 });
 
 test('all migrated scripts, styles and assets remain byte-identical in source and dist', () => {
-  assert.equal(manifest.files.length, 84);
+  assert.equal(manifest.files.length, 86);
   for (const file of manifest.files) for (const folder of ['public', 'dist']) {
     const bytes = readFileSync(join(process.cwd(), folder, file.path));
     assert.equal(bytes.length, file.bytes, `${folder}/${file.path}: size`);
@@ -81,7 +81,7 @@ test('final refinements preserve copy, disclosures in the quiz and protected sec
   assert.doesNotMatch(start, /quiz-sample-notice|quiz-memory-note|Vista previa|Tus respuestas/);
   const footer = html.slice(html.indexOf('<footer'), html.indexOf('</footer>'));
   assert.doesNotMatch(footer, /image-disclosure|footer-bottom|Imágenes arquitectónicas/);
-  assert.match(html, /Referencia conceptual de estudio/);
+  assert.match(html, /alt="Manos ajustando muros de madera de una maqueta física sobre una planta impresa/);
   assert.match(html, /id="quiz-consent"/);
   assert.match(html, /Las imágenes son conceptuales y no sustituyen un diseño arquitectónico desarrollado/);
   const protectedBlock = (a, b) => sourceBody.slice(sourceBody.indexOf(`<section id="${a}"`), sourceBody.indexOf(`<section id="${b}"`));

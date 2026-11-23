@@ -88,7 +88,7 @@ test('four approved assets have matching static and configured paths and decode 
   const html = read('src/approved/home.html');
   const configScope = { window: {} };
   vm.runInNewContext(read('public/quiz-config.js'), configScope);
-  const names = { esencial: 'esencial-dollhouse-v2', contemporanea: 'superior-dollhouse-v2', signature: 'insignia-dollhouse-v2', custom: 'modulith-a-tu-medida-final' };
+  const names = { esencial: 'esencial-dollhouse-v3', contemporanea: 'superior-dollhouse-v2', signature: 'insignia-dollhouse-v2', custom: 'modulith-a-tu-medida-final' };
   for (const [id, name] of Object.entries(names)) {
     const asset = configScope.window.MODULITH_QUIZ_CONFIG.collectionVisuals[id];
     const figure = html.match(new RegExp(`data-collection-visual="${id}"[^]*?</figure>`))?.[0];

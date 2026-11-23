@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "source": "creative-sprint/round-1/prototype",
   "sourceHtmlSha256": "a27e4948e4e390f07195b0f98a17a9c5bf3068551e26d584f0485402fb344d8a",
-  "bodySha256": "8efd33edf697d4ce9def887b888f7c5857b8a19e08266b02613db5d69cea89ce",
+  "bodySha256": "687dc1ee6f5d909573ddce72006bc63368b1194c11cbc06d7682b44b12770c2e",
   "revision": {
     "date": "2026-11-23",
-    "baseCommit": "9d98bfd",
-    "scope": "Approved collection assets, commercial names and matching quiz room counts"
+    "baseCommit": "e72055d",
+    "scope": "Interactive collection cards and local tonal adjustment for Esencial"
   },
   "styles": [
     "styles.css",
@@ -69,8 +69,8 @@
     },
     {
       "path": "quiz.css",
-      "bytes": 22770,
-      "sha256": "476ed8778c5850eb45f932390b67918e2fede9dae57b654b023d420760908c0b"
+      "bytes": 23162,
+      "sha256": "9ab609a82871ccdd5966a735caf3df77e6c777e5f6367696e183eac9e5e7443a"
     },
     {
       "path": "faq.css",
@@ -120,7 +120,7 @@
     {
       "path": "quiz-config.js",
       "bytes": 732,
-      "sha256": "219f435d83b79980470b52625ab4ddd95a251cecf2616e8dd26fb904b4139621"
+      "sha256": "07bc2835ae13d9f4a9c77a010f714034842ac9522c7487c432812b488c5ac41c"
     },
     {
       "path": "quiz-domain.js",
@@ -134,8 +134,8 @@
     },
     {
       "path": "quiz.js",
-      "bytes": 20496,
-      "sha256": "0fa62657b523a9800012aefb703f71556965984229b459c8a0fa920eb7268b62"
+      "bytes": 21006,
+      "sha256": "08c7a3aaeebf1e6954ac65927d76290f9c82594c829128788aaf9624d4b59062"
     },
     {
       "path": "faq-config.js",
@@ -456,6 +456,16 @@
       "path": "assets/modulith-a-tu-medida-final-small.webp",
       "bytes": 64404,
       "sha256": "a70d2daf110ec94969404596bb7884068d56d2940bef1e951afd924a9004ebbd"
+    },
+    {
+      "path": "assets/esencial-dollhouse-v3.webp",
+      "bytes": 234114,
+      "sha256": "3f2350e1291cacd4b2b478bc080b0bfb4f0cbda2aa2fd48fb322853bf6e0dc72"
+    },
+    {
+      "path": "assets/esencial-dollhouse-v3-small.webp",
+      "bytes": 52392,
+      "sha256": "8834f30cbfc4d48900e94769f579ad5556f17995802c63f08bd98805e6169cf7"
     }
   ]
 }

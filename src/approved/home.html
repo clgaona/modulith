@@ -203,24 +203,44 @@
       <div id="quiz-application" hidden>
         <div class="quiz-collection-start" data-quiz-pane="start">
           <div class="quiz-collections" aria-label="Opciones para tu casa">
-            <article class="quiz-collection" aria-labelledby="collection-esencial-title">
-              <figure class="collection-visual collection-dollhouse" data-collection-visual="esencial"><img src="/assets/esencial-dollhouse-v2.webp" srcset="/assets/esencial-dollhouse-v2-small.webp 768w, /assets/esencial-dollhouse-v2.webp 1448w" sizes="(max-width: 700px) 90vw, (max-width: 1199px) 44vw, 23vw" width="1448" height="1086" loading="lazy" decoding="async" alt="Vista cenital conceptual de Esencial E1, con dos habitaciones agrupadas, sala-comedor integrado, deck posterior y un carro."><span class="collection-image-fallback" hidden>Vista conceptual no disponible</span><figcaption>Representación conceptual · no es un plano ejecutivo</figcaption></figure>
-              <div class="collection-copy"><p class="collection-kicker">MODULITH</p><h3 id="collection-esencial-title">Esencial</h3><p class="collection-program">2 habitaciones<br>o 1 habitación + estudio.</p><p class="collection-levels">Un nivel.</p><div class="collection-investment"><span>Inversión estimada</span><p>Desde COP $275 millones</p></div><button class="quiz-primary" type="button" data-collection-choice="esencial" aria-pressed="false"><span>Explorar Esencial</span><span aria-hidden="true">→</span></button></div>
-            </article>
-            <article class="quiz-collection" aria-labelledby="collection-superior-title">
-              <figure class="collection-visual collection-dollhouse" data-collection-visual="contemporanea"><img src="/assets/superior-dollhouse-v2.webp" srcset="/assets/superior-dollhouse-v2-small.webp 768w, /assets/superior-dollhouse-v2.webp 1448w" sizes="(max-width: 700px) 90vw, (max-width: 1199px) 44vw, 23vw" width="1448" height="1086" loading="lazy" decoding="async" alt="Vista cenital conceptual de Superior S4, con tres habitaciones, patio posterior con deck amoblado y dos carros junto al acceso."><span class="collection-image-fallback" hidden>Vista conceptual no disponible</span><figcaption>Representación conceptual · no es un plano ejecutivo</figcaption></figure>
-              <div class="collection-copy"><p class="collection-kicker">MODULITH</p><h3 id="collection-superior-title">Superior</h3><p class="collection-program">3 habitaciones<br>o 2 habitaciones + estudio.</p><p class="collection-levels">Un nivel.</p><div class="collection-investment"><span>Inversión estimada</span><p>Desde COP $545 millones</p></div><button class="quiz-primary" type="button" data-collection-choice="contemporanea" aria-pressed="false"><span>Explorar Superior</span><span aria-hidden="true">→</span></button></div>
-            </article>
-            <article class="quiz-collection" aria-labelledby="collection-insignia-title">
-              <figure class="collection-visual collection-dollhouse" data-collection-visual="signature"><img src="/assets/insignia-dollhouse-v2.webp" srcset="/assets/insignia-dollhouse-v2-small.webp 768w, /assets/insignia-dollhouse-v2.webp 1448w" sizes="(max-width: 700px) 90vw, (max-width: 1199px) 44vw, 23vw" width="1448" height="1086" loading="lazy" decoding="async" alt="Vista cenital conceptual de Insignia I3, con cuatro habitaciones, vivienda y deck en L alrededor del jardín, y tres carros junto al acceso."><span class="collection-image-fallback" hidden>Vista conceptual no disponible</span><figcaption>Representación conceptual · no es un plano ejecutivo</figcaption></figure>
-              <div class="collection-copy"><p class="collection-kicker">MODULITH</p><h3 id="collection-insignia-title">Insignia</h3><p class="collection-program">4 habitaciones<br>o 3 habitaciones + estudio.</p><p class="collection-levels">Un nivel.</p><div class="collection-investment"><span>Inversión estimada</span><p>Desde COP $1150 millones</p></div><button class="quiz-primary" type="button" data-collection-choice="signature" aria-pressed="false"><span>Explorar Insignia</span><span aria-hidden="true">→</span></button></div>
-            </article>
-            <article class="quiz-collection" aria-labelledby="collection-custom-title">
-              <figure class="collection-visual collection-editorial" data-collection-visual="custom"><img src="/assets/modulith-a-tu-medida-final.webp" srcset="/assets/modulith-a-tu-medida-final-small.webp 768w, /assets/modulith-a-tu-medida-final.webp 1448w" sizes="(max-width: 700px) 90vw, (max-width: 1199px) 44vw, 23vw" width="1448" height="1086" loading="lazy" decoding="async" alt="Manos ajustando muros de madera de una maqueta física sobre una planta impresa, junto a muestras de madera y piedra."><span class="collection-image-fallback" hidden>Vista conceptual no disponible</span><figcaption>Referencia conceptual de estudio</figcaption></figure>
-              <div class="collection-copy"><p class="collection-kicker">MODULITH</p><h3 id="collection-custom-title">A tu medida</h3><p class="collection-program">Un programa arquitectónico pensado para ti.</p><p class="collection-levels">Niveles, habitaciones, baños y espacios a tu elección.</p><div class="collection-investment"><span>Inversión</span><p>Por estimar</p></div><button class="quiz-primary" type="button" data-collection-choice="custom" aria-pressed="false"><span>Explorar a mi medida</span><span aria-hidden="true">→</span></button></div>
-            </article>
+            <a class="quiz-collection" href="?coleccion=esencial#empieza" data-collection-choice="esencial" aria-labelledby="collection-esencial-title" aria-describedby="collection-esencial-type collection-esencial-price">
+              <div class="collection-topline"><span id="collection-esencial-type" class="collection-type">2 habitaciones</span><span class="collection-arrow" aria-hidden="true">↗</span></div>
+              <h3 id="collection-esencial-title">ESENCIAL</h3>
+              <figure class="collection-visual" data-collection-visual="esencial">
+                <img src="/assets/esencial-dollhouse-v3.webp" srcset="/assets/esencial-dollhouse-v3-small.webp 768w, /assets/esencial-dollhouse-v3.webp 1448w" sizes="(max-width: 700px) 86vw, (max-width: 1199px) 40vw, 21vw" width="1448" height="1086" loading="lazy" decoding="async" alt="Vista cenital conceptual de Esencial E1, con dos habitaciones agrupadas, sala-comedor integrado, deck posterior y un carro.">
+                <span class="collection-image-fallback" hidden>Vista conceptual no disponible</span>
+              </figure>
+              <div class="collection-investment" id="collection-esencial-price"><span>Precio desde</span><p>$275.000.000*</p></div>
+            </a>
+            <a class="quiz-collection" href="?coleccion=superior#empieza" data-collection-choice="contemporanea" aria-labelledby="collection-superior-title" aria-describedby="collection-superior-type collection-superior-price">
+              <div class="collection-topline"><span id="collection-superior-type" class="collection-type">3 habitaciones</span><span class="collection-arrow" aria-hidden="true">↗</span></div>
+              <h3 id="collection-superior-title">SUPERIOR</h3>
+              <figure class="collection-visual" data-collection-visual="contemporanea">
+                <img src="/assets/superior-dollhouse-v2.webp" srcset="/assets/superior-dollhouse-v2-small.webp 768w, /assets/superior-dollhouse-v2.webp 1448w" sizes="(max-width: 700px) 86vw, (max-width: 1199px) 40vw, 21vw" width="1448" height="1086" loading="lazy" decoding="async" alt="Vista cenital conceptual de Superior S4, con tres habitaciones, patio posterior con deck amoblado y dos carros junto al acceso.">
+                <span class="collection-image-fallback" hidden>Vista conceptual no disponible</span>
+              </figure>
+              <div class="collection-investment" id="collection-superior-price"><span>Precio desde</span><p>$545.000.000*</p></div>
+            </a>
+            <a class="quiz-collection" href="?coleccion=insignia#empieza" data-collection-choice="signature" aria-labelledby="collection-insignia-title" aria-describedby="collection-insignia-type collection-insignia-price">
+              <div class="collection-topline"><span id="collection-insignia-type" class="collection-type">4 habitaciones</span><span class="collection-arrow" aria-hidden="true">↗</span></div>
+              <h3 id="collection-insignia-title">INSIGNIA</h3>
+              <figure class="collection-visual" data-collection-visual="signature">
+                <img src="/assets/insignia-dollhouse-v2.webp" srcset="/assets/insignia-dollhouse-v2-small.webp 768w, /assets/insignia-dollhouse-v2.webp 1448w" sizes="(max-width: 700px) 86vw, (max-width: 1199px) 40vw, 21vw" width="1448" height="1086" loading="lazy" decoding="async" alt="Vista cenital conceptual de Insignia I3, con cuatro habitaciones, vivienda y deck en L alrededor del jardín, y tres carros junto al acceso.">
+                <span class="collection-image-fallback" hidden>Vista conceptual no disponible</span>
+              </figure>
+              <div class="collection-investment" id="collection-insignia-price"><span>Precio desde</span><p>$1.150.000.000*</p></div>
+            </a>
+            <a class="quiz-collection" href="?coleccion=a-tu-medida#empieza" data-collection-choice="custom" aria-labelledby="collection-a-tu-medida-title" aria-describedby="collection-a-tu-medida-type collection-a-tu-medida-price">
+              <div class="collection-topline"><span id="collection-a-tu-medida-type" class="collection-type">Diseño personalizado</span><span class="collection-arrow" aria-hidden="true">↗</span></div>
+              <h3 id="collection-a-tu-medida-title">A TU MEDIDA</h3>
+              <figure class="collection-visual" data-collection-visual="custom">
+                <img src="/assets/modulith-a-tu-medida-final.webp" srcset="/assets/modulith-a-tu-medida-final-small.webp 768w, /assets/modulith-a-tu-medida-final.webp 1448w" sizes="(max-width: 700px) 86vw, (max-width: 1199px) 40vw, 21vw" width="1448" height="1086" loading="lazy" decoding="async" alt="Manos ajustando muros de madera de una maqueta física sobre una planta impresa, junto a muestras de madera y piedra.">
+                <span class="collection-image-fallback" hidden>Vista conceptual no disponible</span>
+              </figure>
+              <div class="collection-investment" id="collection-a-tu-medida-price"><span>Inversión</span><p>Por estimar</p></div>
+            </a>
           </div>
-          <p class="quiz-collection-note">Precios orientativos para viviendas terminadas con acabados medios. El valor definitivo dependerá del diseño, las especificaciones y las condiciones particulares del terreno.</p>
+          <p class="quiz-collection-note">*Precios orientativos para viviendas terminadas con acabados medios. El valor definitivo dependerá del diseño, las especificaciones y las condiciones particulares del terreno.</p>
         </div>
         <form id="quiz-questions" class="quiz-workspace" data-quiz-pane="question" novalidate hidden>
           <p id="quiz-collection-name" class="quiz-kicker"></p><div class="quiz-progress"><span id="quiz-step-count">Pregunta 1 de 8</span><progress id="quiz-progress" value="1" max="8" aria-label="Progreso del quiz"></progress></div>

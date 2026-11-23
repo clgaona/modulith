@@ -12,16 +12,27 @@ const browser = await chromium.launch({ executablePath, headless: true });
 const output = join(process.cwd(), 'artifacts');
 mkdirSync(output, { recursive: true });
 const collections = [
-  { id: 'esencial', name: 'Modulith Esencial', title: 'Esencial', bedrooms: 1, image: 'esencial-dollhouse-v2', investment: 'Desde COP $275 millones' },
-  { id: 'contemporanea', name: 'Modulith Superior', title: 'Superior', bedrooms: 2, image: 'superior-dollhouse-v2', investment: 'Desde COP $545 millones' },
-  { id: 'signature', name: 'Modulith Insignia', title: 'Insignia', bedrooms: 3, image: 'insignia-dollhouse-v2', investment: 'Desde COP $1150 millones' },
-  { id: 'custom', name: 'A tu medida', title: 'A tu medida', image: 'modulith-a-tu-medida-final', investment: 'Por estimar' },
+  { id: 'esencial', slug: 'esencial', name: 'Modulith Esencial', title: 'ESENCIAL', bedrooms: 1, image: 'esencial-dollhouse-v3', investment: '$275.000.000*' },
+  { id: 'contemporanea', slug: 'superior', name: 'Modulith Superior', title: 'SUPERIOR', bedrooms: 2, image: 'superior-dollhouse-v2', investment: '$545.000.000*' },
+  { id: 'signature', slug: 'insignia', name: 'Modulith Insignia', title: 'INSIGNIA', bedrooms: 3, image: 'insignia-dollhouse-v2', investment: '$1.150.000.000*' },
+  { id: 'custom', slug: 'a-tu-medida', name: 'A tu medida', title: 'A TU MEDIDA', image: 'modulith-a-tu-medida-final', investment: 'Por estimar' },
 ];
 const report = { base, checked: [], home: [], collections: [], staticOnly: false, noJS: false, issues: [] };
 
-async function verifyApprovedQuiz(page, collection) {
+async function verifyApprovedQuiz(page, collection, width) {
   const { id, name, bedrooms } = collection;
-  await page.locator(`[data-collection-choice="${id}"]`).click();
+  const card = page.locator(`a[data-collection-choice="${id}"]`);
+  if (width <= 700) {
+    await card.locator('img').tap();
+  } else if (width >= 1200) {
+    await page.locator('#quiz-title').focus();
+    for (let index = 0; index <= collections.indexOf(collection); index++) await page.keyboard.press('Tab');
+    assert.equal(await card.evaluate(el => el === document.activeElement && el.matches(':focus-visible')), true);
+    assert.equal(await card.evaluate(el => getComputedStyle(el).outlineStyle), 'solid');
+    await page.keyboard.press('Enter');
+  } else {
+    await card.locator('.collection-investment').click();
+  }
   assert.equal(await page.locator('#quiz-collection-name').innerText(), name);
   await page.getByLabel('Diseñar y construir mi casa', { exact: true }).check();
   await page.locator('#quiz-next').click();
@@ -84,7 +95,7 @@ async function verifyApprovedQuiz(page, collection) {
 }
 
 async function verifyCollectionCards(page, width) {
-  const cards = page.locator('.quiz-collection');
+  const cards = page.locator('a.quiz-collection');
   assert.equal(await cards.count(), 4);
   const columns = width <= 700 ? 1 : width < 1200 ? 2 : 4;
   assert.equal(await page.locator('.quiz-collections').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length), columns);
@@ -106,11 +117,19 @@ async function verifyCollectionCards(page, width) {
     assert.ok(Math.abs(rendered.ratio - 4 / 3) < .01, 'Browser intrinsic dimensions may round at a responsive density');
     assert.ok(Math.abs(rendered.width * .75 - rendered.height) <= 1);
     assert.equal(rendered.fit, 'contain');
-    const cta = card.locator('button');
-    assert.equal(await cta.getAttribute('data-collection-choice'), collection.id);
-    assert.ok((await cta.boundingBox()).height >= 44);
+    assert.equal(await card.getAttribute('href'), `?coleccion=${collection.slug}#empieza`);
+    assert.equal(await card.getAttribute('data-collection-choice'), collection.id);
+    assert.equal(await card.locator('a, button, input, [tabindex]').count(), 0);
+    assert.ok((await card.boundingBox()).height >= 44);
   }
-  await page.locator('#empieza').screenshot({ path: join(output, `colecciones-${width}.png`) });
+  if (columns === 4) {
+    const prices = await cards.locator('.collection-investment').evaluateAll(nodes => nodes.map(el => el.getBoundingClientRect().top));
+    assert.ok(Math.max(...prices) - Math.min(...prices) <= 1, 'The desktop prices should align');
+  }
+  await page.locator('#empieza').screenshot({
+    path: join(output, `colecciones-interactivas-${width}.png`),
+    style: '.skip-link:not(:focus) { visibility: hidden !important; }'
+  });
   report.collections.push({ width, columns, images: 4 });
 }
 
@@ -168,7 +187,7 @@ try {
   }
   const widths = [320, 375, 390, 430, 768, 1024, 1440, 1920];
   for (const [index, width] of widths.entries()) {
-    const context = await browser.newContext({ viewport: { width, height: 1000 }, reducedMotion: 'reduce' });
+    const context = await browser.newContext({ viewport: { width, height: 1000 }, reducedMotion: 'reduce', hasTouch: width <= 700 });
     const page = await context.newPage();
     const errors = [];
     const failedResources = [];
@@ -198,7 +217,7 @@ try {
     await page.locator('.header-action').click();
     assert.ok(page.url().endsWith('#empieza'));
     await verifyCollectionCards(page, width);
-    await verifyApprovedQuiz(page, collections[index % collections.length]);
+    await verifyApprovedQuiz(page, collections[index % collections.length], width);
     assert.deepEqual(errors, []);
     assert.deepEqual(failedResources, []);
     if (width === 390 || width === 1440) {
@@ -211,6 +230,21 @@ try {
     console.log(`OK Home / @ ${width}px`);
   }
   const page = await browser.newPage();
+  for (const collection of collections) {
+    await page.goto(`${base}/?coleccion=${collection.slug}#empieza`);
+    assert.equal(await page.locator('#quiz-collection-name').innerText(), collection.name);
+  }
+  await page.goto(`${base}/?coleccion=desconocida#empieza`);
+  assert.equal(await page.locator('a.quiz-collection').first().isVisible(), true);
+  const firstCard = page.locator('a.quiz-collection').first();
+  const outline = await firstCard.evaluate(el => getComputedStyle(el).borderColor);
+  await firstCard.hover();
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('a.quiz-collection')).transform !== 'none');
+  assert.notEqual(await firstCard.evaluate(el => getComputedStyle(el).borderColor), outline);
+  assert.notEqual(await firstCard.locator('.collection-arrow').evaluate(el => getComputedStyle(el).transform), 'none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(await firstCard.evaluate(el => getComputedStyle(el).transform), 'none');
+  assert.equal(await firstCard.locator('.collection-arrow').evaluate(el => getComputedStyle(el).transform), 'none');
   await page.goto(`${base}/preview/`);
   assert.equal(await page.locator('.direction-card nav a').count(), 6);
   await page.locator('.direction-card nav a').first().click();

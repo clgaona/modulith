@@ -32,22 +32,33 @@ test('collection entry has four equal actions and no preselected or hidden defau
   for (const id of ['', 'invalid', '__proto__']) assert.throws(() => domain.selectCollection(domain.blank(), id), /Unknown collection/);
   const html = read('dist/index.html');
   const start = html.slice(html.indexOf('class="quiz-collection-start"'), html.indexOf('<form id="quiz-questions"'));
-  assert.equal((start.match(/class="quiz-collection"/g) || []).length, 4);
+  const cards = [...start.matchAll(/<a class="quiz-collection"[^]*?<\/a>/g)].map(([card]) => card);
+  assert.equal(cards.length, 4);
   assert.equal((start.match(/data-collection-choice=/g) || []).length, 4);
-  assert.equal((start.match(/aria-pressed="false"/g) || []).length, 4);
-  assert.equal((start.match(/class="collection-visual collection-dollhouse"/g) || []).length, 3);
-  assert.equal((start.match(/<span>Inversión estimada<\/span>/g) || []).length, 3);
+  const copy = [
+    ['esencial', 'ESENCIAL', '2 habitaciones', 'Precio desde', '$275.000.000*'],
+    ['superior', 'SUPERIOR', '3 habitaciones', 'Precio desde', '$545.000.000*'],
+    ['insignia', 'INSIGNIA', '4 habitaciones', 'Precio desde', '$1.150.000.000*'],
+    ['a-tu-medida', 'A TU MEDIDA', 'Diseño personalizado', 'Inversión', 'Por estimar'],
+  ];
+  for (const [index, [slug, name, type, label, value]] of copy.entries()) {
+    const card = cards[index];
+    assert.ok(card.includes(`href="?coleccion=${slug}#empieza"`));
+    assert.ok(card.includes(`<div class="collection-investment" id="collection-${slug}-price"><span>${label}</span><p>${value}</p></div>`));
+    const typeStart = card.indexOf(`class="collection-type">${type}</span>`);
+    const nameStart = card.indexOf(`<h3 id="collection-${slug}-title">${name}</h3>`);
+    const imageStart = card.indexOf('<img ');
+    assert.ok(typeStart >= 0 && typeStart < nameStart && nameStart < imageStart && imageStart < card.indexOf('class="collection-investment"'));
+    assert.doesNotMatch(card, /<button\b|aria-pressed=|<a\b[^]*<a\b/);
+  }
   for (const [id, config] of Object.entries(domain.collections)) {
     assert.ok(start.includes(`data-collection-choice="${id}"`));
     if (config.areaRange) assert.doesNotMatch(start, new RegExp(`${config.areaRange[0]}–${config.areaRange[1]} m²`));
   }
-  assert.match(start, /Representación conceptual · no es un plano ejecutivo/);
   assert.doesNotMatch(start, /En preparación|Referencia orientativa/);
   assert.match(html, /<p>Elige una colección o empieza a tu medida\.<\/p>/);
-  assert.equal((start.match(/class="collection-levels">Un nivel\.<\/p>/g) || []).length, 3);
-  assert.match(start, /class="quiz-collection-note">Precios orientativos para viviendas terminadas con acabados medios\. El valor definitivo dependerá del diseño, las especificaciones y las condiciones particulares del terreno\.<\/p>/);
+  assert.match(start, /class="quiz-collection-note">\*Precios orientativos para viviendas terminadas con acabados medios\. El valor definitivo dependerá del diseño, las especificaciones y las condiciones particulares del terreno\.<\/p>/);
   assert.match(start, /modulith-a-tu-medida-final\.webp/);
-  for (const label of ['Desde COP $275 millones', 'Desde COP $545 millones', 'Desde COP $1150 millones', 'Por estimar']) assert.ok(start.includes(label));
   assert.doesNotMatch(start, /quiz-concept-render|quiz-concept-plan|Recomendado|precio garantizado/i);
   assert.doesNotMatch(start.replace(/<[^>]*>/g, ''), /Contemporánea|Signature/i);
 });

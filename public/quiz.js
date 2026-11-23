@@ -240,13 +240,19 @@
     byId('quiz-investment-context').textContent = route.project.investment.public_collection_reference ? 'La referencia de esta colección es orientativa. La inversión de tu proyecto sigue pendiente de estimar según su alcance y terreno.' : 'La inversión se revisará con el programa, el área y las características que elegiste.';
     show('result', 'quiz-result-title');
   }
-  section.querySelectorAll('[data-collection-choice]').forEach(button => button.addEventListener('click', () => {
-    answers = domain.selectCollection(answers, button.dataset.collectionChoice);
-    section.querySelectorAll('[data-collection-choice]').forEach(choice => choice.setAttribute('aria-pressed', String(choice === button)));
+  const collectionLinks = [...section.querySelectorAll('[data-collection-choice]')];
+  function openCollection(link) {
+    answers = domain.selectCollection(answers, link.dataset.collectionChoice);
+    collectionLinks.forEach(choice => choice.toggleAttribute('data-selected', choice === link));
     byId('quiz-consent').checked = false;
     attemptId = null;
     index = 0;
     renderQuestion();
+  }
+  collectionLinks.forEach(link => link.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    openCollection(link);
   }));
   byId('quiz-back').addEventListener('click', () => { if (index === 0) show('start', 'quiz-title'); else { index--; renderQuestion(); } });
   byId('quiz-questions').addEventListener('submit', event => {
@@ -345,6 +351,11 @@
   });
   byId('quiz-application').hidden = false;
   byId('quiz-fallback').hidden = true;
+  const requestedCollection = new URLSearchParams(window.location.search).get('coleccion');
+  if (requestedCollection) {
+    const link = collectionLinks.find(choice => new URL(choice.href).searchParams.get('coleccion') === requestedCollection);
+    if (link) openCollection(link);
+  }
   if (['#empieza', '#tu-proyecto'].includes(window.location.hash)) {
     const align = () => document.fonts.ready.then(() => window.requestAnimationFrame(() => window.requestAnimationFrame(() => section.scrollIntoView({ behavior: 'instant' }))));
     if (document.readyState === 'complete') align();
