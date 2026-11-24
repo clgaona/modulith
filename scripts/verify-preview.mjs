@@ -17,6 +17,7 @@ const collections = [
   { id: 'signature', slug: 'insignia', name: 'Modulith Insignia', title: 'INSIGNIA', bedrooms: 3, image: 'insignia-dollhouse-v2', investment: '$1.150.000.000*' },
   { id: 'custom', slug: 'a-tu-medida', name: 'A tu medida', title: 'A TU MEDIDA', image: 'modulith-a-tu-medida-final', investment: 'Por estimar' },
 ];
+const whatsappURL = 'https://wa.me/573235660416?text=Hola%2C%20quiero%20hablar%20sobre%20mi%20proyecto%20de%20vivienda%20con%20Modulith';
 const report = { base, checked: [], home: [], collections: [], staticOnly: false, noJS: false, issues: [] };
 
 async function verifyApprovedQuiz(page, collection, width) {
@@ -283,10 +284,10 @@ try {
       if (href === '#') continue;
       assert.equal(await page.locator(href).count(), 1, `Missing anchor: ${href}`);
     }
-    await page.locator('.hero-actions .action-primary').click();
-    assert.equal(await page.locator('#destination-dialog').isVisible(), true);
-    assert.equal(await page.locator('#destination-path').innerText(), '/contacto/');
-    await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
+    for (const selector of ['.hero-actions .action-primary', '#conversemos .closing-action', '#footer .footer-contact a']) {
+      assert.equal(await page.locator(selector).getAttribute('href'), whatsappURL);
+    }
+    assert.equal(await page.locator('#destination-dialog, a[href="/contacto/"]').count(), 0);
     await page.locator('.hero-continue').click();
     assert.ok(page.url().endsWith('#como-funciona'));
     await page.goto(`${base}/`);
@@ -325,7 +326,8 @@ try {
   assert.equal(await page.locator('.direction-card nav a').count(), 6);
   await page.locator('.direction-card nav a').first().click();
   assert.ok(page.url().endsWith('/preview/editorial/claridad/'));
-  await page.locator('.button-primary').click();
+  assert.equal(await page.locator('.hero-actions .button-primary').getAttribute('href'), whatsappURL);
+  await page.locator('.hero-actions .text-link').click();
   assert.ok(page.url().endsWith('#preview-pendientes'));
   const runtime = await page.request.get(`${base}/api/runtime/`);
   assert.equal(runtime.status(), 404);

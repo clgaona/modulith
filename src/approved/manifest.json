@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "source": "creative-sprint/round-1/prototype",
   "sourceHtmlSha256": "a27e4948e4e390f07195b0f98a17a9c5bf3068551e26d584f0485402fb344d8a",
-  "bodySha256": "5105f88212c92ee0e42b391232c8e208ed36eda423362e018438d1f2501966b1",
+  "bodySha256": "31fa8e4015ecd8e748ec7d77c3081f5d901d48acf02ebb3d690f6f04a132cb0a",
   "revision": {
     "date": "2026-11-23",
-    "baseCommit": "10e29ad",
-    "scope": "Copy for collection program and conceptual reference questions"
+    "baseCommit": "b388ae6",
+    "scope": "Direct WhatsApp links for commercial contact actions"
   },
   "styles": [
     "styles.css",
@@ -89,8 +89,8 @@
     },
     {
       "path": "app.js",
-      "bytes": 4773,
-      "sha256": "e145d4844feda3f8a2677b858446e93632679e61aff4d9ce533d4671328a873d"
+      "bytes": 4032,
+      "sha256": "cd542ca1d0451ae556c11bf08268fa4aada3d4e5dcb1c13f485657057f5322c4"
     },
     {
       "path": "problem.js",

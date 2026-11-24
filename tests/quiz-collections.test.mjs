@@ -20,10 +20,11 @@ const complete = (collection = 'esencial') => ({
 });
 const syntheticContact = { name: 'Prueba Sintetica', email: 'prueba@example.com', whatsapp: '+57 300 000 0000', municipality: 'Medellín', department: 'Antioquia', authorization: true };
 
-test('only section 7 changes; hero, sections 1-6, FAQ, closing and footer stay byte-identical', () => {
+test('only the quiz and the commercial contact links alter the approved page', () => {
   const body = read('src/approved/home.html').replace(/\r\n/g, '\n');
   const outside = body.slice(0, body.indexOf('<section id="empieza"')) + body.slice(body.indexOf('<section id="preguntas"'));
-  assert.equal(hash(outside), '416bdf411b0390fba018b1f004ec515dd54837eea810bf2a42b23ae5b29b2044');
+  const withoutWhatsApp = outside.replace(/href="https:\/\/wa\.me\/573235660416\?text=[^"]+"/g, 'href="/contacto/"');
+  assert.equal(hash(withoutWhatsApp), 'f3cb639eb7ccef563479869f4d02624607da163af9a7dc472c74423fc38607dd');
   const cards = body.slice(body.indexOf('id="quiz-application"'), body.indexOf('<form id="quiz-questions"'));
   assert.equal(hash(cards), '346f1be98ba63e892bb2a30e906d434311e8ce41e4b20db7144dcb448dbe36e1');
 });

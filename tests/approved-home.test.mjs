@@ -215,7 +215,7 @@ test('the exact consent links to the full policy without activating capture', ()
   assert.match(consent, /<label for="quiz-consent">[^<]+<\/label><a/);
   assert.doesNotMatch(consent, /\bchecked\b/);
   assert.match(html, /href="\/privacidad\/" target="_blank" rel="noopener"/);
-  assert.match(read('public/app.js'), /if \(link\.getAttribute\('href'\) === '\/privacidad\/'\) return;/);
+  assert.doesNotMatch(read('public/app.js'), /destination-dialog|dialog\.showModal/);
   assert.doesNotMatch(html + read('public/quiz.js'), /quiz-visual-status|quiz-preview-notice|Vista previa: usa datos ficticios|Todavía no hay activos personalizados generados/);
   const form = html.match(/<form id="quiz-contact"[^]*?<\/form>/)[0];
   assert.equal((form.match(/href="\/privacidad\/"/g) || []).length, 1);

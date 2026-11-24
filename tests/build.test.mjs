@@ -48,6 +48,25 @@ test('comparison page links to every variant and the Home links have real local 
   for (const [, target] of home.matchAll(/href="#([^"]+)"/g)) assert.ok(targets.has(target), target);
 });
 
+test('every commercial contact action links directly to WhatsApp', () => {
+  const filters = ['Conversemos sobre tu proyecto', 'Hablemos'];
+  const expected = 'https://wa.me/573235660416?text=Hola%2C%20quiero%20hablar%20sobre%20mi%20proyecto%20de%20vivienda%20con%20Modulith';
+  function verify(html, count) {
+    const actions = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
+      .filter(([, , content]) => filters.includes(content.replace(/<[^>]*>|↗/g, '').trim()));
+    assert.equal(actions.length, count);
+    for (const [, attributes] of actions) {
+      assert.equal(attributes.match(/\bhref="([^"]+)"/)?.[1], expected);
+      assert.doesNotMatch(attributes, /\bonclick=/i);
+    }
+    assert.doesNotMatch(html, /href="\/contacto\/?["?#]|Prototipo visual|Destino del MVP/);
+  }
+  verify(read('index.html'), 3);
+  for (const direction of directions) for (const headline of headlines) {
+    verify(read(`preview/${direction}/${headline}/index.html`), 1);
+  }
+});
+
 test('fonts are bundled locally with their licenses', () => {
   const files = readdirSync(join(root, '_astro'));
   assert.ok(files.some((file) => file.startsWith('inter-latin-400') && file.endsWith('.woff2')));
@@ -76,12 +95,6 @@ test('production output is static, uses the public domain and has valid local re
     for (const [, reference] of content.matchAll(/(?:href|src)="([^"]+)"/g)) {
       const url = new URL(reference, pageUrl);
       if (url.origin !== origin) continue;
-      if (path === 'index.html' && url.pathname === '/contacto/') {
-        assert.match(htmlPage(), /id="destination-dialog"/);
-        assert.ok(read('app.js').includes("document.querySelectorAll('a[href^=\"/\"]')"));
-        assert.match(read('app.js'), /event\.preventDefault\(\)[\s\S]*dialog\.showModal\(\)/);
-        continue;
-      }
       const target = decodeURIComponent(url.pathname).replace(/^\//, '');
       const targetFile = extname(target) ? target : join(target, 'index.html');
       assert.ok(existsSync(join(root, targetFile)), `${path}: missing ${reference}`);
@@ -97,5 +110,3 @@ test('production output is static, uses the public domain and has valid local re
     }
   }
 });
-
-function htmlPage() { return read('index.html'); }

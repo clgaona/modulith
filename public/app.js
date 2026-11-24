@@ -61,24 +61,9 @@
     headerAction.querySelector('.header-action-full').textContent = headerActionConfig.label;
     headerAction.querySelector('.header-action-short').textContent = headerActionConfig.mobileLabel;
   }
-  const dialog = document.querySelector('#destination-dialog');
-  document.querySelectorAll('a[href^="/"]').forEach(link => {
-    if (link.getAttribute('href') === '/privacidad/') return;
-    link.addEventListener('click', event => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      document.querySelector('#destination-path').textContent = link.getAttribute('href');
-      dialog.showModal();
-    });
-  });
   document.querySelector('.brand').addEventListener('click', event => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    dialog.close();
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
     window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-  });
-  dialog.addEventListener('click', event => {
-    if (event.target !== dialog) return;
-    const bounds = dialog.getBoundingClientRect();
-    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
   });
 })();
