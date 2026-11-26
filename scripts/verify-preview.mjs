@@ -210,6 +210,82 @@ async function verifyCollectionCards(page, width) {
   report.collections.push({ width, columns, images: 4 });
 }
 
+async function verifyCaptureRetry(page) {
+  const posts = [];
+  let configurationChecks = 0;
+  await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', route => route.fulfill({
+    contentType: 'text/javascript',
+    body: `window.turnstile = {
+      render(selector, options) {
+        this.options = options;
+        this.renders = (this.renders || 0) + 1;
+        if (this.renders > 1) options.callback('local-fixture-token');
+        return 'fixture-widget';
+      },
+      reset() { this.options.callback('local-fixture-token'); },
+      remove() { this.options = undefined; }
+    };`
+  }));
+  await page.route('**/api/contacto', async route => {
+    if (route.request().method() === 'GET') {
+      configurationChecks++;
+      return route.fulfill({ json: { ok: true, status: 'ready', sitekey: 'fixture-sitekey', policy_version: 'synthetic-test' } });
+    }
+    const payload = route.request().postDataJSON();
+    posts.push(payload);
+    if (posts.length === 1) return route.fulfill({ status: 503, json: { ok: false, code: 'unavailable' } });
+    return route.fulfill({ json: { ok: true, status: 'received', reference: payload.attempt_id } });
+  });
+  await page.goto(`${base}/?coleccion=esencial#empieza`);
+  const options = page.locator('#quiz-options');
+  const next = page.locator('#quiz-next');
+  await options.locator('input[value="owned"]').check();
+  await next.click();
+  await options.locator('input[type=checkbox]').check();
+  await next.click();
+  await options.locator('input[value="flat"]').check();
+  await next.click();
+  await options.locator('select').selectOption('with_study');
+  await next.click();
+  await options.locator('input[value="minimal"]').check();
+  await next.click();
+  await options.locator('input[value="wood"]').check();
+  await next.click();
+  await page.locator('#quiz-receive').click();
+  const submit = page.getByRole('button', { name: 'Enviar mi solicitud' });
+  assert.equal(await submit.isDisabled(), true);
+  await page.locator('#quiz-name').fill('Prueba Modulith');
+  await page.locator('#quiz-email').fill('invalid');
+  await page.locator('#quiz-whatsapp').fill('+573000000000');
+  await page.locator('#quiz-contact-city').fill('Ciudad de prueba');
+  await page.locator('#quiz-contact-department').fill('Departamento de prueba');
+  await page.waitForFunction(() => Boolean(window.turnstile?.options));
+  await page.evaluate(() => window.turnstile.options.callback('local-fixture-token'));
+  assert.equal(await submit.isDisabled(), true);
+  await page.locator('#quiz-email').fill('modulith@example.com');
+  assert.equal(await submit.isDisabled(), true);
+  assert.equal(posts.length, 0);
+  await page.locator('#quiz-consent').check();
+  assert.equal(await submit.isEnabled(), true);
+  await page.evaluate(() => window.turnstile.options['expired-callback']());
+  assert.equal(await submit.isDisabled(), true);
+  await page.evaluate(() => window.turnstile.options.callback('local-fixture-token'));
+  assert.equal(await submit.isEnabled(), true);
+  assert.equal(await page.getByText('Volver a cargar la verificación', { exact: true }).count(), 0);
+  assert.equal(await page.getByText('Por ahora puedes contactarnos por WhatsApp.', { exact: true }).count(), 0);
+  await submit.click();
+  await page.getByText(/No pudimos confirmar la recepción/).waitFor({ state: 'visible' });
+  assert.equal(await page.locator('#quiz-name').inputValue(), 'Prueba Modulith');
+  assert.equal(await page.locator('#quiz-received-title').isVisible(), false);
+  await submit.click();
+  await page.getByRole('heading', { name: '¡Recibimos tu solicitud!' }).waitFor({ state: 'visible' });
+  assert.equal(posts.length, 2);
+  assert.equal(configurationChecks, 2);
+  assert.equal(posts[0].attempt_id, posts[1].attempt_id);
+  assert.equal(posts[1].brief.program.bedrooms, 1);
+  assert.equal(posts[1].consent.authorized, true);
+}
+
 try {
   for (const direction of ['editorial', 'mineral']) for (const headline of ['claridad', 'diseno', 'tranquilidad']) {
     for (const width of [320, 390, 768, 1440]) {
@@ -270,7 +346,11 @@ try {
     const failedResources = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('requestfailed', (request) => failedResources.push(request.url()));
-    page.on('response', (response) => { if (response.status() >= 400) failedResources.push(response.url()); });
+    page.on('response', (response) => {
+      const unavailableCapture = new URL(response.url()).pathname === '/api/contacto' &&
+        response.request().method() === 'GET' && [404, 503].includes(response.status());
+      if (response.status() >= 400 && !unavailableCapture) failedResources.push(response.url());
+    });
     const response = await page.goto(`${base}/`, { waitUntil: 'networkidle' });
     assert.equal(response.status(), 200);
     await page.evaluate(() => document.fonts.ready);
@@ -316,7 +396,12 @@ try {
   const firstCard = page.locator('a.quiz-collection').first();
   const outline = await firstCard.evaluate(el => getComputedStyle(el).borderColor);
   await firstCard.hover();
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('a.quiz-collection')).transform !== 'none');
+  await page.waitForFunction(initialBorder => {
+    const card = document.querySelector('a.quiz-collection');
+    const style = getComputedStyle(card);
+    return style.transform !== 'none' && style.borderColor !== initialBorder &&
+      getComputedStyle(card.querySelector('.collection-arrow')).transform !== 'none';
+  }, outline);
   assert.notEqual(await firstCard.evaluate(el => getComputedStyle(el).borderColor), outline);
   assert.notEqual(await firstCard.locator('.collection-arrow').evaluate(el => getComputedStyle(el).transform), 'none');
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -337,8 +422,10 @@ try {
   assert.match(favicon.headers()['content-type'], /image\/svg\+xml/);
   const missing = await page.request.get(`${base}/missing-preview-page/`);
   assert.equal(missing.status(), 404);
+  assert.match(await missing.text(), /href="\/">Volver al inicio/);
   const disabledContact = await page.request.post(`${base}/api/contacto/`, { data: {} });
   assert.equal(disabledContact.ok(), false);
+  await verifyCaptureRetry(page);
   await page.close();
   const noJS = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const staticPage = await noJS.newPage();

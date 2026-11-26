@@ -236,7 +236,7 @@ test('all four pending deliverables point at the same project without fake asset
   assert.equal((result.match(/data-concept-slot=/g) || []).length, 4);
   assert.doesNotMatch(result, /<img|<canvas|\.webp/);
   assert.doesNotMatch(result, /Tu primera dirección|quiz-concept-summary|Pendiente de (generar|estimar|entrega)/);
-  assert.match(result, /Recibe tu propuesta con una primera visión arquitectónica y económica de tu casa\./);
+  assert.match(result, /Revisaremos tus respuestas y te contactaremos para conversar sobre estas opciones y los próximos pasos de tu casa\./);
 });
 
 test('optional timing reaches the canonical brief only when supplied; the six required contact fields remain', () => {
@@ -270,5 +270,5 @@ test('public ranges are working assumptions; internal unit rate and server confi
     if (!statSync(path).isFile() || !/\.(js|html|json|map|txt)$/.test(file)) continue;
     assert.doesNotMatch(read(path), /(?<![\d])(?:4_000_000|4000000|4\.000\.000|4,000,000)(?![\d])|internalCostReference|baseRate|estimation-reference/, file);
   }
-  for (const path of ['public/quiz.js', 'public/quiz-domain.js', 'public/quiz-transport.js']) assert.doesNotMatch(read(path), /\bfetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|indexedDB|https?:\/\//);
+  for (const path of ['public/quiz.js', 'public/quiz-domain.js', 'public/quiz-transport.js']) assert.doesNotMatch(read(path), /XMLHttpRequest|sendBeacon|localStorage|sessionStorage|indexedDB|script\.google(?:usercontent)?\.com/);
 });

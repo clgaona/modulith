@@ -9,6 +9,7 @@ dist/
 .dev.vars.*
 worker-configuration.d.ts
 artifacts/
+/docs/internal/
 *.log
 .DS_Store
 Thumbs.db

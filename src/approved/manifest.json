@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "source": "creative-sprint/round-1/prototype",
   "sourceHtmlSha256": "a27e4948e4e390f07195b0f98a17a9c5bf3068551e26d584f0485402fb344d8a",
-  "bodySha256": "31fa8e4015ecd8e748ec7d77c3081f5d901d48acf02ebb3d690f6f04a132cb0a",
+  "bodySha256": "2f32f041af305e2d2ebe9a7ff43183277c697c3966f3d4183dcb5ac31282830f",
   "revision": {
-    "date": "2026-11-23",
-    "baseCommit": "b388ae6",
-    "scope": "Direct WhatsApp links for commercial contact actions"
+    "date": "2026-11-24",
+    "baseCommit": "d8fd2ec",
+    "scope": "Privacy-gated lead capture, availability check and local Turnstile verification and consent copy for policy 1.0 review"
   },
   "styles": [
     "styles.css",
@@ -119,23 +119,23 @@
     },
     {
       "path": "quiz-config.js",
-      "bytes": 732,
-      "sha256": "07bc2835ae13d9f4a9c77a010f714034842ac9522c7487c432812b488c5ac41c"
+      "bytes": 640,
+      "sha256": "5567e4760025bb7bfea8decd9e9b26668a385950326f8463953b31fe4c43a1d0"
     },
     {
       "path": "quiz-domain.js",
-      "bytes": 28373,
-      "sha256": "82d3cf7419c20b809c39f78d64c5e5529712376040fac9ff7811015f44a3e253"
+      "bytes": 28393,
+      "sha256": "403bff5807b9a71ef35dacff5e10f887f569b834747648d45c54fbc9113421d7"
     },
     {
       "path": "quiz-transport.js",
-      "bytes": 450,
-      "sha256": "b6f5440a09cf960d815a7474364236cd5fbf4248d18a18c02506ceba1afc00f0"
+      "bytes": 2334,
+      "sha256": "266bb04b9cae7d6ab22b9cee53b579fbfe7635e7ae32dbdb082bd6d98035a127"
     },
     {
       "path": "quiz.js",
-      "bytes": 18711,
-      "sha256": "8ca1943fe7653a8180e78f7995e4dc666c5f4ad716323e88603f3b124ac3c612"
+      "bytes": 24930,
+      "sha256": "2ed7c72f128f6733b94193e21491e327d104c15ad3f4c390ac4e248f169b7a60"
     },
     {
       "path": "faq-config.js",

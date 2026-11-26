@@ -1,7 +1,7 @@
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
+  if (typeof module === 'object' && module.exports) Object.assign(module.exports, factory());
   else root.ModulithQuizDomain = factory();
-})(typeof window === 'undefined' ? this : window, () => {
+})(typeof window === 'undefined' ? globalThis : window, () => {
   const sharedSpaces = ['living_dining', 'kitchen', 'laundry'];
   const collections = {
     esencial: { name: 'Modulith Esencial', roomSlots: 2, levels: [1], areaRange: [70, 100], investmentRange: [280000000, 400000000], spaces: [...sharedSpaces], doubleHeight: false },

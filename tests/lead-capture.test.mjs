@@ -1,0 +1,315 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash, randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { DatabaseSync } from 'node:sqlite';
+import { onRequest } from '../functions/api/contacto.js';
+
+const domain = globalThis.ModulithQuizDomain;
+const origin = 'http://127.0.0.1:8788';
+const productionOrigin = 'https://modulith.com.co';
+const dummyToken = 'XXXX.DUMMY.TOKEN.XXXX';
+const siteverify = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+const html = '<h1>Política de Tratamiento de Datos Personales</h1>';
+const migration = readFileSync('migrations/0001_lead_capture.sql', 'utf8');
+const hash = text => createHash('sha256').update(text).digest('hex');
+const assets = text => ({
+  fetch: url => {
+    assert.equal(url.pathname, '/privacidad/');
+    return new Response(text, { headers: { 'content-type': 'text/html' } });
+  }
+});
+const envFor = (db, overrides) => ({
+  LEADS_MODE: 'test', TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
+  TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
+  ASSETS: assets(html), LEADS_DB: db, ...overrides
+});
+const production = (db, text = html, overrides) => envFor(db, {
+  LEADS_MODE: 'production', LEADS_POLICY_APPROVED: 'true', LEADS_POLICY_VERSION: 'v1',
+  TURNSTILE_SITE_KEY: 'synthetic-sitekey', TURNSTILE_SECRET_KEY: 'synthetic-server-key',
+  LEADS_POLICY_SHA256: hash(text), ASSETS: assets(text), ...overrides
+});
+const contact = {
+  name: 'Prueba Modulith', email: 'modulith@example.com', whatsapp: '+573000000000',
+  municipality: 'Ciudad de prueba', department: 'Departamento de prueba', authorization: true, timing: 'soon'
+};
+const answers = {
+  ...domain.selectCollection(domain.blank(), 'signature'), land: 'owned', locationUnknown: true,
+  topography: 'flat', configuration: 'with_study', levels: 1, style: 'minimal', materials: ['wood', 'stone'], timing: 'soon'
+};
+const payload = ({ person = contact, version = 'synthetic-test', token = dummyToken, id = randomUUID(), ...overrides } = {}) => ({
+  ...domain.proposalRequest(answers, person, { consentVersion: version }, id),
+  answers, turnstile_token: token, website: '', ...overrides
+});
+const unexpected = () => assert.fail('Unexpected upstream call');
+const verifyLocal = (url, request) => {
+  assert.equal(url, siteverify);
+  assert.equal(request.redirect, 'manual');
+  assert.equal(request.body.get('response'), dummyToken);
+  return Response.json({ success: true, hostname: 'example.com' });
+};
+const verifyProduction = (url, request) => {
+  assert.equal(url, siteverify);
+  assert.equal(request.redirect, 'manual');
+  assert.equal(request.body.get('response'), 'fixture-token');
+  assert.equal(request.body.has('remoteip'), false);
+  return Response.json({ success: true, hostname: 'modulith.com.co', action: 'project_lead' });
+};
+const get = (env, host = origin, query = '') => onRequest({
+  request: new Request(host + '/api/contacto' + query), env, requestUpstream: unexpected
+});
+const submit = (body, env, { host = origin, requestOrigin = host, upstream = verifyLocal } = {}) => onRequest({
+  request: new Request(host + '/api/contacto', {
+    method: 'POST', headers: { Origin: requestOrigin, 'Content-Type': 'application/json' },
+    body: typeof body === 'string' ? body : JSON.stringify(body)
+  }),
+  env, requestUpstream: upstream
+});
+
+function database(t, environment = 'test', { migrate = true } = {}) {
+  const sqlite = new DatabaseSync(':memory:');
+  t.after(() => sqlite.close());
+  if (migrate) {
+    sqlite.exec(migration);
+    if (environment) sqlite.prepare('INSERT INTO lead_storage VALUES (1, ?)').run(environment);
+  }
+  // Execute the real SQL with SQLite, including rollback semantics of D1 batch().
+  const db = {
+    prepare: sql => ({
+      bind: (...args) => ({
+        first: async () => sqlite.prepare(sql).get(...args) ?? null,
+        all: () => ({ success: true, results: sqlite.prepare(sql).all(...args) })
+      })
+    }),
+    async batch(statements) {
+      sqlite.exec('BEGIN IMMEDIATE');
+      try {
+        const results = statements.map(statement => statement.all());
+        sqlite.exec('COMMIT');
+        return results;
+      } catch (error) {
+        sqlite.exec('ROLLBACK');
+        throw error;
+      }
+    }
+  };
+  return { db, sqlite, rows: () => sqlite.prepare('SELECT * FROM leads ORDER BY id').all() };
+}
+
+test('capture stays closed without approval, with mismatched hash or with pending policy HTML', async t => {
+  const { db, rows } = database(t, 'production');
+  assert.deepEqual(await (await get({})).json(), { ok: false, code: 'disabled' });
+  for (const env of [
+    production(db, html + '<p><strong>Fecha de entrada en vigor:</strong> Pendiente de aprobación</p>'),
+    production(db, html + '<p><strong>Fecha de entrada en vigor:</strong> Pendiente de fijar</p>'),
+    production(db, html + '<p><strong>Fecha de aprobación:</strong> pendiente.</p>'),
+    production(db, html, { LEADS_MODE: 'disabled' }),
+    production(db, html, { LEADS_POLICY_APPROVED: 'false' }),
+    production(db, html, { LEADS_POLICY_SHA256: '0'.repeat(64) }),
+    production(db, html, { LEADS_POLICY_VERSION: 'synthetic-test' })
+  ]) {
+    assert.deepEqual(await (await get(env, productionOrigin)).json(), { ok: false, code: 'disabled' });
+  }
+  assert.equal(rows().length, 0);
+});
+
+test('readiness checks the migration and environment without writing or returning any lead data', async t => {
+  const { db, rows } = database(t);
+  const env = envFor(db);
+  const expected = { ok: true, status: 'ready', policy_version: 'synthetic-test', sitekey: env.TURNSTILE_SITE_KEY };
+  const ready = await get(env);
+  assert.equal(ready.status, 200);
+  assert.deepEqual(await ready.json(), expected);
+  assert.equal(rows().length, 0);
+  const outgoing = payload();
+  assert.equal((await submit(outgoing, env)).status, 200);
+  const queried = await get(env, origin, '?id=' + outgoing.attempt_id);
+  assert.equal(queried.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await queried.json(), expected);
+  assert.deepEqual(JSON.parse(readFileSync('dist/_routes.json', 'utf8')).include, ['/api/contacto', '/api/contacto/']);
+  for (const { db: wrongDb } of [database(t, 'production'), database(t, null), database(t, null, { migrate: false })]) {
+    assert.deepEqual(await (await get(envFor(wrongDb))).json(), { ok: false, code: 'unavailable' });
+  }
+});
+
+test('public, preview and other environments cannot use local fixtures or write to a mismatched binding', async t => {
+  const { db, rows } = database(t);
+  const liveDb = database(t, 'production');
+  const env = envFor(db);
+  for (const [host, settings] of [
+    [productionOrigin, production(liveDb.db, html, { TURNSTILE_SITE_KEY: env.TURNSTILE_SITE_KEY })],
+    [productionOrigin, production(liveDb.db, html, { TURNSTILE_SECRET_KEY: env.TURNSTILE_SECRET_KEY })],
+    [productionOrigin, env],
+    ['https://modulith.pages.dev', env],
+    ['https://modulith.pages.dev', production(liveDb.db)],
+    [origin, envFor(db, { TURNSTILE_SITE_KEY: 'unrelated-sitekey' })]
+  ]) {
+    assert.deepEqual(await (await get(settings, host)).json(), { ok: false, code: 'disabled' });
+  }
+  assert.equal((await submit(payload(), envFor(liveDb.db))).status, 503);
+  assert.equal((await submit(payload({ version: 'v1', token: 'fixture-token' }), production(db), {
+    host: productionOrigin, upstream: verifyProduction
+  })).status, 503);
+  assert.equal(rows().length, 0);
+  assert.equal(liveDb.rows().length, 0);
+});
+
+test('malformed requests and missing, false or stale consent never reach Turnstile or storage', async t => {
+  const { db, rows } = database(t);
+  const env = envFor(db);
+  const options = { upstream: unexpected };
+  const method = await onRequest({ request: new Request(origin + '/api/contacto', { method: 'DELETE' }), env });
+  assert.equal(method.status, 405);
+  assert.equal(method.headers.get('allow'), 'GET, POST');
+  assert.equal((await submit(payload(), env, { ...options, requestOrigin: 'https://example.com' })).status, 403);
+  const type = await onRequest({
+    request: new Request(origin + '/api/contacto', { method: 'POST', headers: { Origin: origin }, body: 'plain' }), env
+  });
+  assert.equal(type.status, 415);
+  assert.equal((await submit(' '.repeat(17000), env, options)).status, 413);
+  const modified = payload();
+  modified.brief.program.levels = 4;
+  for (const invalid of [
+    '{', payload({ consent: undefined }), payload({ consent: { authorized: false, version: 'synthetic-test' } }),
+    payload({ consent: { authorized: true, version: 'old-version' } }), payload({ attempt_id: 'invalid-uuid' }),
+    payload({ contact: { ...contact, whatsapp: 'invalid' } }), payload({ contact: { ...contact, email: 'real-domain@example.org' } }),
+    payload({ website: 'filled' }), modified
+  ]) {
+    assert.equal((await submit(invalid, env, options)).status, 400);
+  }
+  assert.equal(rows().length, 0);
+});
+
+test('Turnstile still requires Siteverify and rejects redirects or a mismatched hostname and action', async t => {
+  const local = database(t);
+  const live = database(t, 'production');
+  assert.equal((await submit(payload({ token: 'not-the-official-token' }), envFor(local.db), { upstream: unexpected })).status, 403);
+  for (const { host, env, data, invalidResults } of [
+    { host: origin, env: envFor(local.db), data: payload(), invalidResults: [
+      { success: false }, { success: true, hostname: '127.0.0.1' },
+      { success: true, hostname: 'example.com', action: 'project_lead' }
+    ] },
+    { host: productionOrigin, env: production(live.db), data: payload({ version: 'v1', token: 'fixture-token' }), invalidResults: [
+      { success: false }, { success: true, hostname: 'example.com', action: 'project_lead' },
+      { success: true, hostname: 'modulith.com.co', action: 'other' }
+    ] }
+  ]) {
+    for (const result of invalidResults) {
+      const response = await submit(data, env, { host, upstream: () => Response.json(result) });
+      assert.deepEqual(await response.json(), { ok: false, code: 'verification' });
+    }
+    let calls = 0;
+    const redirected = await submit(data, env, { host, upstream: (url, request) => {
+      calls++;
+      assert.equal(url, siteverify);
+      assert.equal(request.redirect, 'manual');
+      return new Response(null, { status: 302, headers: { Location: 'https://example.com/never-forward' } });
+    } });
+    assert.deepEqual(await redirected.json(), { ok: false, code: 'unavailable' });
+    assert.equal(calls, 1);
+  }
+  assert.equal(local.rows().length, 0);
+  assert.equal(live.rows().length, 0);
+});
+
+test('persists the complete request and policy evidence with a durable matching receipt', async t => {
+  const { db, rows } = database(t, 'production');
+  const submitted = payload({ version: 'v1', token: 'fixture-token' });
+  const response = await submit(submitted, production(db), { host: productionOrigin, upstream: verifyProduction });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, status: 'received', reference: submitted.attempt_id });
+  assert.equal(rows().length, 1);
+  const [row] = rows();
+  assert.equal(row.id, submitted.attempt_id);
+  assert.match(row.received_at, /^\d{4}-\d{2}-\d{2}T.+Z$/);
+  assert.equal(row.last_interaction_at, row.received_at);
+  assert.equal(row.name, contact.name);
+  assert.equal(row.email, contact.email);
+  assert.equal(row.whatsapp, contact.whatsapp);
+  assert.equal(row.municipality, contact.municipality);
+  assert.equal(row.department, contact.department);
+  assert.equal(row.status, 'nuevo');
+  assert.equal(row.collection, answers.collection);
+  assert.deepEqual(JSON.parse(row.answers_json), answers);
+  assert.deepEqual(JSON.parse(row.brief_json), submitted.brief);
+  assert.equal(row.consent_authorized, 1);
+  assert.equal(row.policy_version, 'v1');
+  assert.equal(row.policy_sha256, hash(html));
+  assert.equal(row.policy_path, '/privacidad/');
+  assert.equal(row.consent_method, 'unchecked_checkbox');
+  assert.match(row.content_sha256, /^[\da-f]{64}$/);
+  const form = readFileSync('dist/index.html', 'utf8');
+  const visibleConsent = form.match(/<span id="quiz-consent-copy">([\s\S]*?)<\/span>/)[1].replace(/<[^>]+>/g, '').trim();
+  assert.equal(row.consent_text, visibleConsent);
+  assert.doesNotMatch(JSON.stringify(row), /fixture-token|turnstile_token|remoteip/);
+});
+
+test('concurrent identical retries share a receipt, while a competing payload with the same UUID conflicts', async t => {
+  const { db, rows } = database(t);
+  const env = envFor(db);
+  const outgoing = payload();
+  const identical = await Promise.all(Array.from({ length: 8 }, () => submit(outgoing, env)));
+  for (const response of identical) {
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ok: true, status: 'received', reference: outgoing.attempt_id });
+  }
+  assert.equal(rows().length, 1);
+  const competing = payload();
+  const modified = { ...competing, contact: { ...competing.contact, name: "Prueba O'Neil" } };
+  const race = await Promise.all([submit(competing, env), submit(modified, env)]);
+  assert.deepEqual(race.map(response => response.status).sort(), [200, 409]);
+  assert.equal(rows().length, 2);
+  assert.deepEqual(await race.find(response => response.status === 409).json(), { ok: false, code: 'conflict' });
+  assert.equal(rows().find(row => row.id === outgoing.attempt_id).policy_version, 'synthetic-test');
+});
+
+test('contact limit applies atomically across concurrent submissions, preserving retries and conflicts', async t => {
+  const { db, rows, sqlite } = database(t);
+  const env = envFor(db);
+  const first = payload();
+  assert.equal((await submit(first, env)).status, 200);
+  const race = await Promise.all(Array.from({ length: 5 }, () => submit(payload(), env)));
+  assert.deepEqual(race.map(response => response.status).sort(), [200, 200, 429, 429, 429]);
+  assert.equal(rows().length, 3);
+  assert.equal((await submit(first, env)).status, 200);
+  assert.equal((await submit({ ...first, contact: { ...first.contact, name: 'Prueba Distinta' } }, env)).status, 409);
+  sqlite.exec("UPDATE leads SET received_at = '2001-01-01T00:00:00.000Z'");
+  assert.equal((await submit(payload(), env)).status, 200);
+});
+
+test('global limit is atomic and counts distinct contacts; contact limit also matches email case-insensitively', async t => {
+  const { db, rows, sqlite } = database(t, 'production');
+  const env = production(db);
+  const options = { host: productionOrigin, upstream: verifyProduction };
+  const send = (n, email = 'prueba' + n + '@example.com') => submit(payload({
+    person: { ...contact, email, whatsapp: '+120255501' + String(n).padStart(2, '0') },
+    version: 'v1', token: 'fixture-token'
+  }), env, options);
+  const responses = await Promise.all(Array.from({ length: 24 }, (_, n) => send(n)));
+  assert.equal(responses.filter(response => response.status === 200).length, 20);
+  assert.equal(responses.filter(response => response.status === 429).length, 4);
+  assert.equal(rows().length, 20);
+  sqlite.exec("UPDATE leads SET received_at = '2001-01-01T00:00:00.000Z'");
+  const sameEmail = await Promise.all([
+    send(50, 'PRUEBA@example.com'), send(51, 'Prueba@example.com'),
+    send(52, 'prueba@example.com'), send(53, 'prueba@example.com')
+  ]);
+  assert.deepEqual(sameEmail.map(response => response.status).sort(), [200, 200, 200, 429]);
+});
+
+test('storage failures return generic unavailable and never claim a receipt for a rolled-back batch', async t => {
+  const { db, rows } = database(t);
+  const disconnected = { prepare: () => { throw new Error('internal failure detail'); } };
+  assert.deepEqual(await (await get(envFor(disconnected))).json(), { ok: false, code: 'unavailable' });
+  const brokenBatch = {
+    ...db,
+    batch: ([write]) => db.batch([write, db.prepare('SELECT * FROM nonexistent_table').bind()])
+  };
+  const outgoing = payload();
+  const failure = await submit(outgoing, envFor(brokenBatch));
+  assert.equal(failure.status, 503);
+  assert.deepEqual(await failure.json(), { ok: false, code: 'unavailable' });
+  assert.equal(rows().length, 0);
+  assert.equal((await submit(outgoing, envFor(db))).status, 200);
+  assert.equal(rows().length, 1);
+});

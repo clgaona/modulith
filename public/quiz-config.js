@@ -1,10 +1,6 @@
 window.MODULITH_QUIZ_CONFIG = Object.freeze({
   endpoint: '/api/contacto',
   formVersion: 'colecciones-conceptuales-v5',
-  captureEnabled: false,
-  policyApproved: false,
-  consentVersion: null,
-  preview: false,
   collectionVisuals: Object.freeze({
     esencial: { src: '/assets/esencial-dollhouse-v3.webp', smallSrc: '/assets/esencial-dollhouse-v3-small.webp' },
     contemporanea: { src: '/assets/superior-dollhouse-v2.webp', smallSrc: '/assets/superior-dollhouse-v2-small.webp' },

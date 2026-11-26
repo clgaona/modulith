@@ -2,15 +2,27 @@
   const section = document.querySelector('#empieza');
   const domain = window.ModulithQuizDomain;
   const config = window.MODULITH_QUIZ_CONFIG;
-  if (!section || !domain || !config) return;
+  const transport = window.ModulithQuizTransport?.create({ endpoint: config?.endpoint });
+  if (!section || !domain || !config || !transport) return;
   const byId = id => document.getElementById(id);
   let answers = domain.blank();
   const panes = [...section.querySelectorAll('[data-quiz-pane]')];
   const contactForm = byId('quiz-contact');
+  const submit = byId('quiz-submit');
+  const submitLabel = submit.firstElementChild;
+  const submitIdleText = submitLabel.textContent;
+  const contactStatus = byId('quiz-contact-status');
   const errorIds = { name: 'quiz-name-error', email: 'quiz-email-error', whatsapp: 'quiz-whatsapp-error', municipality: 'quiz-contact-city-error', department: 'quiz-contact-department-error', authorization: 'quiz-consent-error', timing: 'quiz-timing-error' };
   const inputIds = { name: 'quiz-name', email: 'quiz-email', whatsapp: 'quiz-whatsapp', municipality: 'quiz-contact-city', department: 'quiz-contact-department', authorization: 'quiz-consent', timing: 'quiz-timing' };
   const prefilledLocation = { municipality: '', department: '' };
   let index = 0;
+  let verification;
+  let widget;
+  let token = '';
+  let attemptId;
+  let contactGeneration = 0;
+  let statusSource = '';
+  let submitting = false;
   const node = (tag, text, className) => {
     const element = document.createElement(tag);
     if (text !== undefined) element.textContent = text;
@@ -279,26 +291,165 @@
     }
     byId('quiz-timing').value = answers.timing;
     show('contact', 'quiz-contact-title');
+    prepareContact();
   });
   byId('quiz-timing').addEventListener('change', event => { answers.timing = event.target.value; });
-  byId('quiz-return').addEventListener('click', renderResult);
+  byId('quiz-return').addEventListener('click', () => {
+    closeVerification();
+    renderResult();
+  });
+  function readContact() {
+    return { ...Object.fromEntries(new FormData(contactForm)), authorization: byId(inputIds.authorization).checked };
+  }
+  function showFieldError(key, message) {
+    const input = byId(inputIds[key]);
+    const error = byId(errorIds[key]);
+    error.textContent = message || '';
+    error.hidden = !message;
+    if (message) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+  }
   for (const [key, id] of Object.entries(inputIds)) {
     const input = byId(id);
     const error = byId(errorIds[key]);
-    const validateField = () => {
-      const contact = Object.fromEntries(new FormData(contactForm));
-      contact.authorization = byId(inputIds.authorization).checked;
-      const message = domain.validateContact(contact)[key];
-      error.textContent = message || '';
-      error.hidden = !message;
-      if (message) input.setAttribute('aria-invalid', 'true');
-      else input.removeAttribute('aria-invalid');
-    };
+    const validateField = () => showFieldError(key, domain.validateContact(readContact())[key]);
     input.addEventListener('blur', validateField);
     input.addEventListener('input', () => { if (!error.hidden) validateField(); });
   }
-  // Capture remains disabled until a reviewed submission flow is connected.
-  contactForm.addEventListener('submit', event => event.preventDefault());
+  contactForm.addEventListener('input', syncSubmit);
+  contactForm.addEventListener('change', syncSubmit);
+  function setContactStatus(message = '', source = '') {
+    contactStatus.textContent = message;
+    contactStatus.hidden = !message;
+    statusSource = source;
+  }
+  function canSubmit(contact) {
+    return !submitting && Boolean(verification?.ok && token) && Object.keys(domain.validateContact(contact ?? readContact())).length === 0;
+  }
+  function syncSubmit() {
+    submit.disabled = !canSubmit();
+  }
+  function setToken(value = '') {
+    token = value;
+    syncSubmit();
+  }
+  function closeVerification() {
+    contactGeneration++;
+    verification = undefined;
+    setToken();
+    if (widget !== undefined) {
+      window.turnstile.remove(widget);
+      widget = undefined;
+    }
+  }
+  async function prepareContact({ preserveStatus = false } = {}) {
+    const generation = ++contactGeneration;
+    const isCurrent = () => generation === contactGeneration && section.dataset.quizView === 'contact';
+    if (!preserveStatus) setContactStatus();
+    try {
+      let configuration = await transport.configuration();
+      if (!isCurrent()) return;
+      if (!configuration.ok && configuration.code === 'unavailable') {
+        await new Promise(resolve => window.setTimeout(resolve, 1500));
+        if (!isCurrent()) return;
+        configuration = await transport.configuration();
+        if (!isCurrent()) return;
+      }
+      if (!configuration.ok || configuration.status !== 'ready' || typeof configuration.sitekey !== 'string' || !configuration.policy_version) {
+        if (!preserveStatus) setContactStatus('El formulario de solicitudes no está disponible en este momento.', 'service');
+        return;
+      }
+      let turnstile;
+      try {
+        turnstile = await transport.loadWidget();
+      } catch {
+        if (!isCurrent()) return;
+        turnstile = await transport.loadWidget();
+      }
+      if (!isCurrent()) return;
+      verification = configuration;
+      widget = turnstile.render('#quiz-turnstile', {
+        sitekey: verification.sitekey, action: 'project_lead', language: 'es', theme: 'dark',
+        size: byId('quiz-turnstile').clientWidth < 300 ? 'compact' : 'normal',
+        'response-field': false, retry: 'auto', 'retry-interval': 4000,
+        'refresh-expired': 'auto', 'refresh-timeout': 'auto',
+        callback: value => {
+          if (!isCurrent()) return;
+          setToken(value);
+          if (statusSource === 'verification') setContactStatus();
+        },
+        'expired-callback': () => { if (isCurrent()) setToken(); },
+        'timeout-callback': () => { if (isCurrent()) setToken(); },
+        'error-callback': () => {
+          if (!isCurrent()) return;
+          setToken();
+          if (statusSource !== 'submission') setContactStatus('No pudimos completar la verificación de seguridad.', 'verification');
+        }
+      });
+    } catch {
+      if (!isCurrent()) return;
+      verification = undefined;
+      setToken();
+      if (!preserveStatus) setContactStatus('No pudimos cargar la verificación de seguridad.', 'verification');
+    }
+  }
+  contactForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (submitting || !token || !verification?.ok) return;
+    const contact = readContact();
+    const errors = domain.validateContact(contact);
+    Object.keys(inputIds).forEach(key => showFieldError(key, errors[key]));
+    if (Object.keys(errors).length) {
+      setContactStatus('Revisa los campos señalados para continuar.');
+      byId(inputIds[Object.keys(errors)[0]]).focus();
+      return;
+    }
+    setContactStatus();
+    submitting = true;
+    syncSubmit();
+    contactForm.setAttribute('aria-busy', 'true');
+    byId('quiz-contact-fields').disabled = true;
+    byId('quiz-return').disabled = true;
+    submitLabel.textContent = 'Enviando…';
+    let recheckService = false;
+    try {
+      attemptId ||= window.crypto.randomUUID();
+      const proposal = domain.proposalRequest(answers, contact, { consentVersion: verification.policy_version }, attemptId);
+      const response = await transport.submit({
+        ...proposal, answers, turnstile_token: token, website: contact.website || ''
+      });
+      if (response.ok && response.status === 'received' && response.reference === attemptId) {
+        contactForm.reset();
+        attemptId = undefined;
+        show('received', 'quiz-received-title');
+      } else {
+        const messages = {
+          verification: 'Completa de nuevo la verificación e intenta enviar.',
+          invalid: 'Revisa tus datos y el consentimiento antes de intentar de nuevo.',
+          conflict: 'Ya existe una solicitud con esta referencia. Puedes contactarnos por WhatsApp para revisarla.',
+          rate_limited: 'Espera unos minutos antes de intentar otra vez.'
+        };
+        recheckService = response.code === 'unavailable' || response.code === 'disabled';
+        setContactStatus(messages[response.code] || 'No pudimos confirmar la recepción. Tus datos siguen en el formulario.', 'submission');
+      }
+    } catch {
+      recheckService = true;
+      setContactStatus('No pudimos confirmar la recepción. Tus datos siguen en el formulario.', 'submission');
+    } finally {
+      submitting = false;
+      setToken();
+      contactForm.removeAttribute('aria-busy');
+      byId('quiz-contact-fields').disabled = false;
+      byId('quiz-return').disabled = false;
+      submitLabel.textContent = submitIdleText;
+      if (section.dataset.quizView === 'received') {
+        closeVerification();
+      } else if (recheckService) {
+        closeVerification();
+        prepareContact({ preserveStatus: true });
+      } else window.turnstile.reset(widget);
+    }
+  });
   section.querySelectorAll('[data-collection-visual]').forEach(figure => {
     const image = figure.querySelector('img');
     const asset = config.collectionVisuals?.[figure.dataset.collectionVisual];

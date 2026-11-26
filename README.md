@@ -11,10 +11,10 @@ npm ci
 npm run check
 npm run build
 npm test
-npm run preview -- --port 4322
+npm run preview -- --port 4317
 ```
 
-Abrir `http://127.0.0.1:4322/`. Para desarrollo: `npm run dev`. La preview necesita un servidor local activo; el dominio publicado no depende de ese proceso.
+Abrir `http://127.0.0.1:4317/`. Para desarrollo: `npm run dev`. La preview se inicia manualmente y termina con `Ctrl+C`; no hay tareas de arranque ni supervisores automaticos. El dominio publicado no depende de ese proceso. Ver [docs/preview-local.md](docs/preview-local.md).
 
 ## Fuente oficial del homepage
 

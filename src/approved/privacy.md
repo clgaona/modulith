@@ -1,9 +1,9 @@
 # Política de Tratamiento de Datos Personales
 
-**MODULITH S.A.S.**  
-**Versión 1.0 — Para aprobación interna**  
-**Fecha de elaboración:** 20 de octubre de 2026  
-**Fecha de entrada en vigor:** Pendiente de aprobación
+**MODULITH S.A.S.**\
+**Versión 1.1**\
+**Fecha de elaboración de la versión inicial:** 20 de octubre de 2026\
+**Fecha de entrada en vigor:** 26 de noviembre de 2026, sujeta a la publicación oficial de esta versión.
 
 ## 1. Responsable del tratamiento
 
@@ -14,8 +14,9 @@ MODULITH S.A.S., identificada con NIT **900723127-4**, domiciliada en Medellín,
 - Razón social: MODULITH S.A.S.
 - NIT: 900723127-4.
 - Dirección: Carrera 76 No. 53-90, Medellín, Antioquia, Colombia.
-- Correo electrónico: [constructora.veta@gmail.com](mailto:constructora.veta@gmail.com).
-- Teléfono: [+57 310 396 4260](tel:+573103964260).
+- Correo de privacidad: [constructora.veta@gmail.com](mailto:constructora.veta@gmail.com).
+- Teléfono de privacidad: [+57 310 396 4260](tel:+573103964260).
+- WhatsApp comercial: [+57 323 566 0416](https://wa.me/573235660416), para consultas y seguimiento de proyectos.
 - Sitio web: [https://modulith.com.co](https://modulith.com.co).
 
 ## 2. Objetivo y alcance
@@ -23,6 +24,8 @@ MODULITH S.A.S., identificada con NIT **900723127-4**, domiciliada en Medellín,
 Esta política informa cómo MODULITH S.A.S. recopila, utiliza, almacena, consulta, transmite y elimina los datos personales de quienes solicitan información o servicios relacionados con el diseño, coordinación, planificación y construcción de vivienda.
 
 Comprende los datos recibidos mediante el sitio web, el cuestionario interactivo, formularios de contacto, correo electrónico, WhatsApp y comunicaciones directamente relacionadas con las solicitudes de los interesados.
+
+Esta versión describe el registro y seguimiento de solicitudes que se utilizará cuando se habilite la captación mediante el sitio web.
 
 ## 3. Marco normativo
 
@@ -38,9 +41,9 @@ Según la información suministrada voluntariamente y el servicio solicitado, po
 
 **Información del proyecto:** ubicación, disponibilidad del lote, etapa de desarrollo, diseños existentes, plazos previstos, características deseadas de la vivienda, preferencias de arquitectura, materiales, espacios y prioridades del interesado.
 
-**Información de interacción:** respuestas del cuestionario, solicitudes de contacto, comunicaciones, documentación compartida y propuestas elaboradas a partir de esa información.
+**Información de interacción:** respuestas del cuestionario, ficha del proyecto, solicitudes de contacto, comunicaciones y documentación compartida cuando corresponda.
 
-**Datos operativos:** constancias de autorización y registros técnicos estrictamente necesarios para el funcionamiento y la seguridad de los servicios digitales, según las herramientas efectivamente implementadas.
+**Datos operativos:** identificador, fecha, estado de la solicitud y fecha de la última interacción documentada, así como evidencia de autorización y registros o señales técnicas necesarios para el funcionamiento y la seguridad de los servicios digitales. El apartado 15 describe la verificación del formulario.
 
 No solicitamos datos sensibles como requisito ordinario para completar el cuestionario comercial. Se procurará evitar la recolección de información personal innecesaria.
 
@@ -48,20 +51,22 @@ No solicitamos datos sensibles como requisito ordinario para completar el cuesti
 
 Los datos se utilizarán para:
 
-1. Recibir y gestionar solicitudes de información.
-2. Comprender las necesidades y características del proyecto de vivienda.
-3. Evaluar preliminarmente el alcance de los servicios solicitados.
-4. Preparar propuestas conceptuales, renders ilustrativos, plantas preliminares, orientaciones, presupuestos o cotizaciones, cuando estos servicios se encuentren disponibles.
-5. Enviar las propuestas solicitadas a través de los canales proporcionados.
-6. Contactar al interesado mediante correo electrónico o WhatsApp para aclarar información, responder consultas, organizar reuniones y dar seguimiento a su proyecto.
-7. Gestionar relaciones precontractuales o contractuales que eventualmente se establezcan.
-8. Atender solicitudes relacionadas con la protección de datos personales.
-9. Conservar evidencia de las autorizaciones y cumplir las obligaciones legales aplicables.
-10. Mantener la seguridad y el funcionamiento de los sistemas utilizados para prestar estos servicios.
+1. Recibir y registrar las solicitudes de los interesados y sus datos de contacto.
+2. Conservar las respuestas del cuestionario y la ficha del proyecto para tramitar la solicitud.
+3. Evaluar preliminarmente las características del proyecto de vivienda y el alcance de los servicios solicitados.
+4. Contactar al interesado por los canales que proporcionó y autorizó, como correo electrónico o WhatsApp, para aclarar información, responder consultas, organizar reuniones y dar seguimiento a su proyecto.
+5. Gestionar oportunidades comerciales y relaciones precontractuales o contractuales relacionadas con la solicitud.
+6. Atender peticiones relacionadas con la protección de datos personales.
+7. Conservar evidencia de las autorizaciones y cumplir las obligaciones legales aplicables.
+8. Mantener la seguridad y el funcionamiento de los sistemas utilizados para gestionar las solicitudes.
+
+La generación y el envío automáticos de renders, plantas y presupuestos personalizados permanecen deshabilitados en el sitio web.
 
 **Los datos del cuestionario no se utilizarán para campañas publicitarias, boletines promocionales o comunicaciones comerciales ajenas a la solicitud del interesado sin la autorización adicional que corresponda.**
 
 ## 6. Elaboración de propuestas mediante inteligencia artificial
+
+El sitio web todavía no ofrece generación personalizada mediante inteligencia artificial.
 
 Cuando MODULITH S.A.S. habilite la generación de propuestas mediante herramientas de inteligencia artificial, las respuestas del interesado podrán utilizarse para producir imágenes arquitectónicas conceptuales, propuestas preliminares de distribución y orientaciones iniciales.
 
@@ -73,15 +78,15 @@ En ese proceso:
 - Los proveedores utilizados deberán cumplir las condiciones de confidencialidad, seguridad y protección de datos que correspondan.
 - Se informará y gestionará cualquier transmisión o transferencia internacional de datos conforme a las disposiciones aplicables.
 
-El servicio de generación personalizada solo podrá habilitarse después de definir y revisar los proveedores tecnológicos y sus condiciones de tratamiento de datos.
+El servicio de generación personalizada solo podrá habilitarse después de implementar la funcionalidad, revisar los proveedores tecnológicos y sus condiciones de tratamiento, e informar al titular y solicitar una nueva autorización cuando corresponda.
 
 ## 7. Autorización para el tratamiento
 
 Cuando se requiera autorización, MODULITH S.A.S. la solicitará de manera previa, expresa e informada, indicando las finalidades correspondientes.
 
-En los formularios digitales, dicha autorización podrá otorgarse mediante una casilla de aceptación que no estará marcada por defecto.
+En el cuestionario, la autorización se otorga mediante una acción afirmativa sobre una casilla inicialmente desmarcada. Las finalidades de esta autorización son registrar la solicitud, evaluar preliminarmente el proyecto y contactar al interesado por los medios que proporcionó.
 
-El usuario podrá consultar esta política antes de autorizar el tratamiento. La empresa conservará evidencia verificable de las autorizaciones recibidas, de acuerdo con los mecanismos que se implementen.
+El usuario podrá consultar esta política antes de autorizar el tratamiento. Al registrar una solicitud, la empresa conservará la autorización afirmativa, el texto aceptado, el método de aceptación, la fecha y hora de registro y la versión y huella digital de la política publicada, vinculados al identificador de la solicitud.
 
 La autorización podrá revocarse en los casos legalmente procedentes.
 
@@ -94,7 +99,7 @@ Las personas titulares de datos personales podrán:
 - Conocer el uso dado a sus datos.
 - Solicitar su supresión o revocar la autorización en los casos permitidos.
 - Acceder gratuitamente a sus datos en los términos legales.
-- Presentar quejas ante la Superintendencia de Industria y Comercio por presuntas infracciones a las normas de protección de datos.
+- Presentar quejas ante la Superintendencia de Industria y Comercio por presuntas infracciones, una vez agotado el trámite de consulta o reclamo ante el responsable o el encargado del tratamiento, según corresponda.
 
 Estos derechos podrán ejercerse personalmente o a través de quienes estén legalmente facultados.
 
@@ -102,55 +107,57 @@ Estos derechos podrán ejercerse personalmente o a través de quienes estén leg
 
 El área de **Administración de MODULITH S.A.S.** será la encargada de recibir y tramitar peticiones, consultas y reclamaciones relacionadas con el tratamiento de datos personales.
 
-**Correo de atención:** [constructora.veta@gmail.com](mailto:constructora.veta@gmail.com)  
-**Teléfono:** [+57 310 396 4260](tel:+573103964260)  
+**Correo de atención:** [constructora.veta@gmail.com](mailto:constructora.veta@gmail.com)\
+**Teléfono de privacidad:** [+57 310 396 4260](tel:+573103964260)\
 **Dirección:** Carrera 76 No. 53-90, Medellín, Antioquia.
-
-La designación de esta área deberá confirmarse internamente antes de la aprobación formal de la política.
 
 ## 10. Procedimiento para consultas y reclamaciones
 
-Los titulares podrán presentar sus solicitudes al correo indicado, describiendo su petición y proporcionando la información necesaria para identificarse y recibir una respuesta.
+Los titulares o quienes estén legitimados para actuar en su nombre podrán presentar sus solicitudes al correo de privacidad indicado en el apartado 9. En un reclamo deben indicar la identidad del titular, los hechos y una dirección para recibir respuesta. Pueden adjuntar los documentos que quieran hacer valer.
 
 MODULITH S.A.S. podrá solicitar la acreditación de identidad o representación cuando resulte necesario.
 
-**Consultas:** serán respondidas dentro de los diez (10) días hábiles siguientes a su recepción. Cuando no sea posible cumplir ese término, se informará el motivo y la nueva fecha, que no podrá superar los cinco (5) días hábiles adicionales previstos por la ley.
+**Consultas:** se atenderán en un máximo de diez (10) días hábiles contados desde la fecha de recibo. Si se requiere más tiempo, se informará al interesado de los motivos de la demora y de la fecha en que se atenderá la consulta. La respuesta se dará a más tardar dentro de los cinco (5) días hábiles siguientes al vencimiento del plazo inicial.
 
-**Reclamaciones:** serán tramitadas dentro de los quince (15) días hábiles contados desde el día siguiente a su recepción completa, de acuerdo con las reglas legales. Cuando corresponda, se comunicará la prórroga, sin exceder los ocho (8) días hábiles adicionales permitidos.
+**Reclamaciones:** se atenderán en un máximo de quince (15) días hábiles a partir del día siguiente al recibo, conforme al artículo 15 de la Ley 1581 de 2012. Si se requiere más tiempo, se informará al interesado de los motivos de la demora y de la fecha en que se atenderá el reclamo. La respuesta se dará a más tardar dentro de los ocho (8) días hábiles siguientes al vencimiento del plazo inicial.
 
-Los reclamos incompletos serán gestionados siguiendo el procedimiento de subsanación establecido en la legislación aplicable.
+Si el reclamo está incompleto, se solicitará subsanarlo dentro de los cinco (5) días siguientes al recibo. Si pasan dos (2) meses desde ese requerimiento sin que se presente la información solicitada, se entenderá que el interesado desistió. Si quien recibe el reclamo carece de competencia, lo trasladará a quien corresponda dentro de dos (2) días hábiles e informará al interesado.
+
+Recibido el reclamo completo, se anotará «reclamo en trámite» y su motivo en la base de datos dentro de dos (2) días hábiles. La anotación permanecerá hasta que se decida. Para presentar una queja ante la SIC, el titular o su causahabiente deberá haber agotado la consulta o el reclamo ante el responsable o encargado, conforme al artículo 16.
 
 Las solicitudes de actualización, rectificación, supresión o revocatoria se tramitarán atendiendo las circunstancias particulares y las obligaciones legales o contractuales que puedan impedir una eliminación inmediata.
 
 ## 11. Acceso por personal autorizado y proveedores
 
-La información personal podrá ser tratada por personal autorizado de MODULITH S.A.S. y por colaboradores o proveedores que necesiten acceder a ella para atender la solicitud del interesado.
+Dentro de MODULITH S.A.S., el acceso a la información de las solicitudes se limitará a las personas autorizadas que la necesiten para cumplir las finalidades descritas.
 
-Estos podrían incluir prestadores de alojamiento web, almacenamiento de información, mensajería, envío de correo, generación de imágenes mediante inteligencia artificial y profesionales vinculados al desarrollo de proyectos.
+Cuando se habilite la captación, el formulario utilizará los siguientes servicios:
 
-El acceso deberá limitarse a las finalidades autorizadas y a la información estrictamente necesaria.
+- **Cloudflare Pages:** aloja el sitio web desarrollado con Astro. Pages Functions recibe y valida las solicitudes del formulario antes de registrarlas.
+- **Cloudflare Turnstile:** protege el formulario frente a solicitudes automatizadas. Su función y las señales técnicas que puede procesar se describen en el apartado 15.
+- **Cloudflare D1:** almacena en una base de acceso restringido los datos de contacto, las respuestas del cuestionario, la ficha del proyecto, el estado y las fechas de la solicitud y la evidencia de autorización.
 
-Cuando corresponda, se establecerán acuerdos u obligaciones contractuales de tratamiento, confidencialidad y seguridad con los encargados.
+El almacenamiento o procesamiento de estos datos puede realizarse fuera de Colombia. Antes de activar la captación, MODULITH S.A.S. verificará la jurisdicción de la base de producción y la ubicación del tratamiento, incluidas las copias de recuperación y las operaciones de Pages y Turnstile. También verificará los subencargados que intervienen, las condiciones contractuales y de confidencialidad aplicables y las garantías de seguridad. Documentará si cada flujo internacional corresponde a una transmisión o a una transferencia y aplicará las obligaciones y los acuerdos exigibles en cada caso.
 
 ## 12. Seguridad de la información
 
 MODULITH S.A.S. adoptará medidas técnicas, administrativas y organizativas adecuadas para reducir los riesgos de acceso no autorizado, pérdida, alteración, divulgación o uso indebido.
 
-Entre ellas podrán incluirse controles de acceso, gestión de credenciales, restricciones de permisos, protección de comunicaciones y procedimientos de respuesta ante incidentes.
+El servidor valida los campos de la solicitud y verifica la interacción mediante Turnstile antes de guardar el registro en D1. La conexión a la base se realiza desde Pages Functions. El formulario carece de un acceso público para consultar los registros.
 
-La implementación de estas medidas se ajustará a los sistemas tecnológicos efectivamente utilizados.
+Antes de activar la captación se comprobarán los permisos de consulta y exportación, el uso de cuentas autorizadas, la gestión de credenciales y los procedimientos de recuperación y respuesta ante incidentes. Las medidas concretas se documentarán según los servicios y la configuración efectivamente utilizados.
 
 ## 13. Conservación y eliminación
 
 Los datos personales serán conservados únicamente durante los periodos necesarios para cumplir las finalidades informadas y las obligaciones legales o contractuales aplicables.
 
-Los datos de interesados que no formalicen una contratación serán sometidos a un procedimiento de revisión y eliminación o anonimización una vez transcurrido el periodo de conservación que la empresa apruebe para esa finalidad.
+**Interesados sin contratación:** se conservarán sus datos durante **12 meses desde la última interacción documentada relacionada con la solicitud**, salvo que una obligación legal o contractual justifique conservarlos durante más tiempo.
 
-Cuando desaparezca la necesidad del tratamiento y no exista una obligación que justifique su conservación, se procederá a eliminar o anonimizar la información conforme a los mecanismos implementados.
+Administración revisará periódicamente los registros. Al vencer el período aplicable, eliminará o anonimizará los datos cuya conservación ya no tenga fundamento. La revisión abarcará la base de datos, las exportaciones, las copias administradas por MODULITH S.A.S., los registros técnicos bajo su control y la evidencia de autorización. Si debe conservarse parte de la información, se limitará al alcance y período justificados.
 
-**Periodo operativo específico para leads no contratados:** pendiente de aprobación e implementación.
+Las copias de recuperación de D1 estarán sujetas al plazo de disponibilidad que corresponda al servicio contratado. Si se restaura una copia, MODULITH S.A.S. reaplicará las supresiones, anonimizaciones y rectificaciones vigentes antes de habilitar el acceso operativo a los registros recuperados.
 
-La vigencia de las bases de datos estará vinculada a las finalidades que justifican su tratamiento y a los periodos de conservación legalmente aplicables.
+**Clientes con relación contractual:** los datos necesarios para gestionar y acreditar esa relación podrán mantenerse durante los períodos exigidos por las obligaciones contractuales o legales aplicables. La base de solicitudes se mantendrá mientras subsistan las finalidades que justifican su uso, con los plazos de conservación aquí descritos.
 
 ## 14. Datos de menores de edad
 
@@ -162,11 +169,11 @@ Si llegara a resultar necesario tratar dichos datos, se observarán las disposic
 
 ## 15. Cookies y herramientas de medición
 
-El sitio web podrá utilizar tecnologías técnicas necesarias para su funcionamiento y herramientas de medición según las implementaciones que se habiliten.
+Cuando se habilita el formulario, Cloudflare Turnstile verifica la interacción para protegerlo frente a solicitudes automatizadas. El servicio puede procesar señales técnicas del navegador y la conexión, como la dirección IP y el agente de usuario. Puede cargarse al abrir el formulario. [Aviso de privacidad de Turnstile](https://www.cloudflare.com/turnstile-privacy-policy/).
 
-Cuando estas tecnologías impliquen tratamiento de datos personales, MODULITH S.A.S. informará las finalidades correspondientes y aplicará los mecanismos de autorización que legalmente resulten exigibles.
+El servidor verifica con Turnstile el token de la interacción. Esa verificación se realiza sin enviar los datos de contacto ni las respuestas del cuestionario. El token se usa para la verificación y el registro en D1 no lo conserva.
 
-No se considerará implementada ninguna herramienta específica de seguimiento hasta verificar su incorporación efectiva al sitio.
+Si se incorporan cookies u otras herramientas de medición que impliquen tratamiento de datos personales, MODULITH S.A.S. informará las finalidades correspondientes y aplicará los mecanismos de autorización que resulten exigibles.
 
 ## 16. Actualizaciones
 
@@ -180,8 +187,10 @@ La versión vigente estará disponible en:
 
 ## 17. Vigencia
 
-Esta política entrará en vigor a partir de su aprobación por MODULITH S.A.S. y su publicación oficial.
+Esta política entra en vigor en la fecha indicada en el encabezado, siempre que para entonces se haya publicado oficialmente. Si la publicación se aplaza, se confirmará la fecha efectiva de entrada en vigor antes de publicar esta versión.
 
-**Fecha de aprobación:** pendiente.
+**Fecha de aprobación:** 26 de noviembre de 2026.
+
+La versión 1.0 fue aprobada el 24 de noviembre de 2026. Esa aprobación se conserva como antecedente documental.
 
 La vigencia de cada base de datos y sus periodos de conservación se determinarán de conformidad con las finalidades del tratamiento y las obligaciones legales aplicables.

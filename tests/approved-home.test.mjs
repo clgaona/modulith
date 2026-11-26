@@ -176,40 +176,56 @@ test('the structured request uses the confirmed contact location without changin
   assert.throws(() => domain.proposalRequest(a, { ...contact(), whatsapp: '' }, config, 'synthetic-attempt'), /Invalid contact/);
 });
 
-test('the consolidated policy preserves all sections, contact links and pending approvals', () => {
+test('the revised policy preserves all sections, confirmed decisions and consistent approval metadata', () => {
   const privacy = read('dist/privacidad/index.html');
   const policy = read('src/approved/privacy.md');
-  const textOnly = value => value.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/^#{1,6} /gm, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
-  // Fingerprint of the supplied document, ignoring only Markdown formatting.
-  assert.equal(hash(textOnly(policy)), '2259481528758036b67856006404c7bdbdcb57bbcc061a26e4da81e139d1d25a');
   const headings = [...policy.matchAll(/^## (.+)$/gm)].map(match => match[1]);
   assert.equal(headings.length, 17);
   const renderedHeadings = [...privacy.matchAll(/<h2 id="([^"]+)"[^>]*>([^<]+)<\/h2>/g)];
   assert.deepEqual(renderedHeadings.map(match => match[2]), headings);
   for (const [index, heading] of headings.entries()) assert.ok(heading.startsWith(`${index + 1}. `));
   for (const heading of renderedHeadings) assert.ok(privacy.includes(`href="#${heading[1]}"`));
-  assert.match(privacy, /Versión 1.0 — Para aprobación interna/);
-  assert.match(privacy, /Fecha de entrada en vigor:<\/strong> Pendiente de aprobación/);
-  assert.match(privacy, /Fecha de aprobación:<\/strong> pendiente/);
-  assert.match(privacy, /La designación de esta área deberá confirmarse internamente/);
-  assert.match(privacy, /Periodo operativo específico para leads no contratados:<\/strong> pendiente de aprobación e implementación/);
-  assert.match(privacy, /después de definir y revisar los proveedores tecnológicos/);
+  assert.match(privacy, /La versión 1\.0 fue aprobada el 24 de noviembre de 2026\./);
+  assert.match(privacy, /<strong>Versión 1\.1<\/strong>/);
+  assert.match(privacy, /Fecha de entrada en vigor:<\/strong> 26 de noviembre de 2026, sujeta a la publicación oficial de esta versión\./);
+  assert.match(privacy, /Fecha de aprobación:<\/strong> 26 de noviembre de 2026\./);
+  assert.match(privacy, /siempre que para entonces se haya publicado oficialmente/);
+  assert.doesNotMatch(privacy, /Pendiente de (?:aprobación|fijar)|Para aprobación interna|La versión 1\.1 queda sujeta a una nueva aprobación/i);
+  assert.match(privacy, /<strong>Administración de MODULITH S\.A\.S\.<\/strong>/);
+  assert.match(privacy, /12 meses desde la última interacción documentada relacionada con la solicitud/);
+  assert.match(privacy, /la base de datos, las exportaciones, las copias administradas por MODULITH S\.A\.S\., los registros técnicos bajo su control y la evidencia de autorización/);
+  assert.match(privacy, /reaplicará las supresiones, anonimizaciones y rectificaciones vigentes antes de habilitar el acceso operativo/);
+  assert.match(privacy, /la versión y huella digital de la política publicada/);
+  assert.match(privacy, /todavía no ofrece generación personalizada mediante inteligencia artificial/);
+  assert.match(privacy, /revisar los proveedores tecnológicos y sus condiciones de tratamiento/);
   assert.match(privacy, /MODULITH S\.A\.S\./);
   assert.match(privacy, /900723127-4/);
   assert.doesNotMatch(privacy, /Constructora Veta/i);
   assert.equal((privacy.match(/href="mailto:constructora\.veta@gmail\.com"/g) || []).length, 2);
   assert.equal((privacy.match(/href="tel:\+573103964260"/g) || []).length, 2);
+  assert.match(privacy, /WhatsApp comercial: <a href="https:\/\/wa\.me\/573235660416">\+57 323 566 0416<\/a>/);
   assert.match(privacy, /href="https:\/\/modulith\.com\.co\/privacidad\/"/);
   assert.match(privacy, /name="robots" content="noindex, nofollow"/);
   assert.doesNotMatch(privacy, /<script\b|<iframe\b/);
-  assert.match(privacy, /<ol>\s*<li>Recibir y gestionar solicitudes de información/);
+  assert.match(privacy, /<ol>\s*<li>Recibir y registrar las solicitudes de los interesados/);
   assert.match(privacy, /<li>Mantener la seguridad y el funcionamiento de los sistemas/);
+  for (const provider of ['Cloudflare Pages', 'Cloudflare Turnstile', 'Cloudflare D1']) {
+    assert.ok(privacy.includes(`<strong>${provider}:</strong>`), provider);
+  }
+  assert.doesNotMatch(privacy, /Google Apps Script|Google Sheets/);
+  assert.match(privacy, /verificará la jurisdicción de la base de producción/);
+  assert.match(privacy, /cada flujo internacional corresponde a una transmisión o a una transferencia/);
+  assert.match(privacy, /sin enviar los datos de contacto ni las respuestas del cuestionario/);
+  assert.match(privacy, /diez \(10\) días hábiles contados desde la fecha de recibo[\s\S]+?La respuesta se dará a más tardar dentro de los cinco \(5\) días hábiles siguientes al vencimiento/);
+  assert.match(privacy, /quince \(15\) días hábiles a partir del día siguiente al recibo[\s\S]+?La respuesta se dará a más tardar dentro de los ocho \(8\) días hábiles siguientes al vencimiento/);
+  assert.match(privacy, /cinco \(5\) días siguientes al recibo[\s\S]+?dos \(2\) meses desde ese requerimiento/);
+  assert.match(privacy, /haber agotado la consulta o el reclamo ante el responsable o encargado/);
 });
 
 test('the exact consent links to the full policy without activating capture', () => {
   const consent = html.match(/<span class="quiz-consent">([\s\S]*?)<\/span><\/span>/)[1];
   const text = consent.replace(/<[^>]+>/g, '').trim();
-  assert.equal(text, 'Autorizo a MODULITH S.A.S. a tratar mis datos personales y las respuestas de este cuestionario para preparar mi propuesta conceptual, enviármela y contactarme sobre mi proyecto, conforme a la Política de Tratamiento de Datos Personales.');
+  assert.equal(text, 'Autorizo a MODULITH S.A.S. a tratar mis datos personales y las respuestas de este cuestionario para registrar mi solicitud, evaluar preliminarmente mi proyecto y contactarme por los medios que proporcioné, conforme a la Política de Tratamiento de Datos Personales.');
   assert.match(consent, /<a href="\/privacidad\/" target="_blank" rel="noopener">Política de Tratamiento de Datos Personales<\/a>/);
   assert.match(consent, /aria-labelledby="quiz-consent-copy"/);
   assert.match(consent, /<label for="quiz-consent">[^<]+<\/label><a/);
@@ -224,17 +240,18 @@ test('the exact consent links to the full policy without activating capture', ()
   assert.doesNotMatch(html, /Envío no disponible|Pendiente de generar|Pendiente de entrega/);
 });
 
-test('capture and all local success simulations are disabled without network or storage', async () => {
-  assert.equal(config.captureEnabled, false);
-  assert.equal(config.policyApproved, false);
-  assert.equal(config.consentVersion, null);
-  assert.equal(config.preview, false);
-  let requests = 0;
-  for (const hostname of ['modulith.com.co', '127.0.0.1', 'localhost']) for (const mode of ['success', 'error', 'field', 'rate']) {
-    const transport = transportScope.module.exports.create({ config: { ...config, captureEnabled: true, policyApproved: true, consentVersion: 'unapproved-test', preview: true }, location: { hostname, search: `?quizPreview=${mode}` }, fetch: () => { requests++; throw new Error('Unexpected request'); } });
-    assert.deepEqual(plain(await transport.submit({ synthetic: true })), { ok: false, code: 'disabled' });
-  }
-  assert.equal(requests, 0);
-  assert.doesNotMatch(read('public/quiz-transport.js'), /fetch|localStorage|sessionStorage|sendBeacon|success|setTimeout/);
-  assert.doesNotMatch(read('public/quiz.js'), /show\('success'|response\.simulated|window\.fetch|Recibimos tu solicitud/);
+test('public transport uses only the same-origin function and requires a verified receipt', async () => {
+  assert.equal(config.endpoint, '/api/contacto');
+  const make = transportScope.module.exports.create;
+  const invalid = make({ endpoint: 'https://example.com/', request: () => assert.fail('Unexpected request') });
+  assert.deepEqual(plain(await invalid.configuration()), { ok: false, code: 'disabled' });
+  const restricted = make({ endpoint: config.endpoint, request: async (url, options) => {
+    assert.equal(url, '/api/contacto');
+    assert.equal(options.credentials, 'omit');
+    assert.equal(options.redirect, 'error');
+    return Response.json({ ok: true, status: 'received' }, { status: 503 });
+  } });
+  assert.equal((await restricted.submit({ synthetic: true })).ok, false);
+  assert.doesNotMatch(read('public/quiz-transport.js'), /localStorage|sessionStorage|sendBeacon|script\.google/);
+  assert.match(read('public/quiz.js'), /response\.ok && response\.status === 'received' && response\.reference === attemptId/);
 });
