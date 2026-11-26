@@ -55,8 +55,8 @@ const verifyProduction = (url, request) => {
   assert.equal(request.body.has('remoteip'), false);
   return Response.json({ success: true, hostname: 'modulith.com.co', action: 'project_lead' });
 };
-const get = (env, host = origin, query = '') => onRequest({
-  request: new Request(host + '/api/contacto' + query), env, requestUpstream: unexpected
+const get = (env, host = origin, query = '', headers) => onRequest({
+  request: new Request(host + '/api/contacto' + query, { headers }), env, requestUpstream: unexpected
 });
 const submit = (body, env, { host = origin, requestOrigin = host, upstream = verifyLocal } = {}) => onRequest({
   request: new Request(host + '/api/contacto', {
@@ -111,6 +111,56 @@ test('capture stays closed without approval, with mismatched hash or with pendin
     assert.deepEqual(await (await get(env, productionOrigin)).json(), { ok: false, code: 'disabled' });
   }
   assert.equal(rows().length, 0);
+});
+
+test('explicit probes log only the first fixed rejection code without changing the public response', async t => {
+  const { db, rows } = database(t, 'production');
+  const live = production(db, html, { LEADS_POLICY_VERSION: '1.1' });
+  const local = envFor(db);
+  const diagnostic = { 'X-Modulith-Diagnostic': '1' };
+  const warn = t.mock.method(console, 'warn', () => {});
+  const cases = [
+    ['invalid_site_key', { ...live, TURNSTILE_SITE_KEY: 'invalid value' }],
+    ['missing_secret_key', { ...live, TURNSTILE_SECRET_KEY: '' }],
+    ['missing_leads_db', { ...live, LEADS_DB: undefined }],
+    ['missing_assets', { ...live, ASSETS: undefined }],
+    ['invalid_local_site_key', { ...local, TURNSTILE_SITE_KEY: 'wrong-local-key' }, origin],
+    ['invalid_local_secret_key', { ...local, TURNSTILE_SECRET_KEY: 'wrong-local-secret' }, origin],
+    ['invalid_mode', { ...live, LEADS_MODE: 'disabled' }],
+    ['invalid_origin', live, 'https://modulith.pages.dev'],
+    ['test_site_key', { ...live, TURNSTILE_SITE_KEY: local.TURNSTILE_SITE_KEY }],
+    ['test_secret_key', { ...live, TURNSTILE_SECRET_KEY: local.TURNSTILE_SECRET_KEY }],
+    ['invalid_approval', { ...live, LEADS_POLICY_APPROVED: 'false' }],
+    ['invalid_policy_version', { ...live, LEADS_POLICY_VERSION: 'synthetic-test' }],
+    ['invalid_policy_hash', { ...live, LEADS_POLICY_SHA256: 'invalid hash' }],
+    ['asset_http', { ...live, ASSETS: { fetch: () => new Response(null, { status: 308 }) } }],
+    ['asset_type', { ...live, ASSETS: { fetch: () => Response.json({}) } }],
+    ['policy_title', production(db, '<p>Otra página</p>')],
+    ['policy_pending', production(db, html + '<p><strong>Fecha de entrada en vigor:</strong> Pendiente de fijar</p>')],
+    ['policy_hash_mismatch', { ...live, ASSETS: assets(html + '<p>Contenido distinto</p>') }]
+  ];
+  for (const [reason, env, host = productionOrigin] of cases) {
+    warn.mock.resetCalls();
+    const response = await get(env, host, '', diagnostic);
+    assert.equal(response.status, 503, reason);
+    assert.deepEqual(await response.json(), { ok: false, code: 'disabled' }, reason);
+    assert.deepEqual(warn.mock.calls.map(call => call.arguments), [['modulith_contacto_disabled', reason]]);
+  }
+
+  warn.mock.resetCalls();
+  assert.equal((await get({ ...live, LEADS_MODE: 'disabled' }, productionOrigin)).status, 503);
+  assert.equal((await get(live, productionOrigin)).status, 200);
+  assert.equal((await get(live, productionOrigin, '', diagnostic)).status, 200);
+  assert.equal((await onRequest({
+    request: new Request(productionOrigin + '/api/contacto', { method: 'POST', headers: diagnostic }),
+    env: { ...live, LEADS_MODE: 'disabled' }
+  })).status, 503);
+  assert.equal(rows().length, 0);
+  const submitted = await submit(payload({ version: '1.1', token: 'fixture-token' }), live, {
+    host: productionOrigin, upstream: verifyProduction
+  });
+  assert.equal(submitted.status, 200);
+  assert.equal(warn.mock.callCount(), 0);
 });
 
 test('readiness checks the migration and environment without writing or returning any lead data', async t => {

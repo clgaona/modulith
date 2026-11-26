@@ -25,22 +25,34 @@ const string = (value, limit) => typeof value === 'string' && value.length <= li
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 async function configuration(env, url) {
-  if (!/^[\w-]{10,80}$/.test(env.TURNSTILE_SITE_KEY || '') || !env.TURNSTILE_SECRET_KEY ||
-      !env.LEADS_DB || !env.ASSETS) return null;
+  if (!/^[\w-]{10,80}$/.test(env.TURNSTILE_SITE_KEY || '')) return 'invalid_site_key';
+  if (!env.TURNSTILE_SECRET_KEY) return 'missing_secret_key';
+  if (!env.LEADS_DB) return 'missing_leads_db';
+  if (!env.ASSETS) return 'missing_assets';
   const local = env.LEADS_MODE === 'test' && ['localhost', '127.0.0.1'].includes(url.hostname);
   if (local) {
-    if (env.TURNSTILE_SITE_KEY !== localTurnstile.sitekey || env.TURNSTILE_SECRET_KEY !== localTurnstile.secret) return null;
-  } else if (env.LEADS_MODE !== 'production' || url.origin !== allowedProductionOrigin ||
-      /^[123]x0+[A-Z]{2}$/.test(env.TURNSTILE_SITE_KEY) || /^[123]x0+[A-Z]{2}$/.test(env.TURNSTILE_SECRET_KEY) ||
-      env.LEADS_POLICY_APPROVED !== 'true' || !/^[\w.-]{1,64}$/.test(env.LEADS_POLICY_VERSION || '') ||
-      env.LEADS_POLICY_VERSION === 'synthetic-test' || !/^[\da-f]{64}$/.test(env.LEADS_POLICY_SHA256 || '')) return null;
+    if (env.TURNSTILE_SITE_KEY !== localTurnstile.sitekey) return 'invalid_local_site_key';
+    if (env.TURNSTILE_SECRET_KEY !== localTurnstile.secret) return 'invalid_local_secret_key';
+  } else {
+    if (env.LEADS_MODE !== 'production') return 'invalid_mode';
+    if (url.origin !== allowedProductionOrigin) return 'invalid_origin';
+    if (/^[123]x0+[A-Z]{2}$/.test(env.TURNSTILE_SITE_KEY)) return 'test_site_key';
+    if (/^[123]x0+[A-Z]{2}$/.test(env.TURNSTILE_SECRET_KEY)) return 'test_secret_key';
+    if (env.LEADS_POLICY_APPROVED !== 'true') return 'invalid_approval';
+    if (!/^[\w.-]{1,64}$/.test(env.LEADS_POLICY_VERSION || '') ||
+        env.LEADS_POLICY_VERSION === 'synthetic-test') return 'invalid_policy_version';
+    if (!/^[\da-f]{64}$/.test(env.LEADS_POLICY_SHA256 || '')) return 'invalid_policy_hash';
+  }
   const policy = await env.ASSETS.fetch(new URL('/privacidad/', url));
-  if (!policy.ok || !policy.headers.get('content-type')?.startsWith('text/html')) return null;
+  if (!policy.ok) return 'asset_http';
+  if (!policy.headers.get('content-type')?.startsWith('text/html')) return 'asset_type';
   const html = await policy.text();
-  if (!html.includes('Política de Tratamiento de Datos Personales')) return null;
+  if (!html.includes('Política de Tratamiento de Datos Personales')) return 'policy_title';
   const policySha256 = await sha256(html);
-  if (!local && (/Pendiente de aprobación|Fecha de (?:entrada en vigor|aprobación):<\/strong>\s*pendiente/i.test(html) ||
-      policySha256 !== env.LEADS_POLICY_SHA256)) return null;
+  if (!local) {
+    if (/Pendiente de aprobación|Fecha de (?:entrada en vigor|aprobación):<\/strong>\s*pendiente/i.test(html)) return 'policy_pending';
+    if (policySha256 !== env.LEADS_POLICY_SHA256) return 'policy_hash_mismatch';
+  }
   return {
     environment: local ? 'test' : 'production',
     policy_version: local ? 'synthetic-test' : env.LEADS_POLICY_VERSION,
@@ -160,7 +172,13 @@ export async function onRequest({ request, env, requestUpstream = fetch }) {
   const url = new URL(request.url);
   try {
     const config = await configuration(env, url);
-    if (!config) return error(503, 'disabled');
+    if (typeof config === 'string') {
+      // Only an explicit readiness probe logs the fixed reason to the private runtime log.
+      if (request.method === 'GET' && request.headers.get('X-Modulith-Diagnostic') === '1') {
+        console.warn('modulith_contacto_disabled', config);
+      }
+      return error(503, 'disabled');
+    }
     if (request.method === 'GET') {
       if (!await storageReady(env.LEADS_DB, config.environment)) return error(503, 'unavailable');
       return json(200, { ok: true, status: 'ready', policy_version: config.policy_version, sitekey: config.sitekey });
