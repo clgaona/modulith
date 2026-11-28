@@ -351,7 +351,7 @@ test('a committed new lead schedules one private alert without delaying receipts
   assert.equal(rowAtSend.id, outgoing.attempt_id);
   assert.equal(url, `https://api.cloudflare.com/client/v4/accounts/${alertConfig.LEAD_ALERT_ACCOUNT_ID}/email/sending/send`);
   assert.equal(request.method, 'POST');
-  assert.equal(request.redirect, 'error');
+  assert.equal(request.redirect, 'manual');
   assert.equal(request.headers.Authorization, `Bearer ${alertConfig.LEAD_ALERT_API_TOKEN}`);
   assert.deepEqual(JSON.parse(request.body), {
     from: 'avisos@modulith.com.co', to: alertRecipient, subject: 'Modulith · Nueva solicitud de vivienda',
@@ -394,6 +394,35 @@ test('mail errors and suppressed delivery preserve the stored lead and emit only
   assert.deepEqual(warn.mock.calls.map(call => call.arguments), [
     ['modulith_lead_alert_failed', 'request_failed'], ['modulith_lead_alert_failed', 'recipient_suppressed']
   ]);
+});
+
+test('a redirect from the email API is rejected without forwarding credentials or affecting the receipt', async t => {
+  const { db, rows } = database(t, 'production');
+  const env = production(db, html, alertConfig);
+  const warn = t.mock.method(console, 'warn', () => {});
+  const jobs = [];
+  const requests = [];
+  const outgoing = payload({ version: 'v1', token: 'fixture-token' });
+  const response = await submit(outgoing, env, {
+    host: productionOrigin,
+    waitUntil: job => jobs.push(job),
+    upstream: (url, request) => {
+      if (url === siteverify) return verifyProduction(url, request);
+      // Workerd rejects redirect: 'error' during construction, before reaching the API.
+      if (request.redirect === 'error') throw new TypeError('Unsupported redirect mode');
+      requests.push({ url, redirect: request.redirect });
+      return Response.redirect('https://example.com/', 307);
+    }
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, status: 'received', reference: outgoing.attempt_id });
+  await Promise.all(jobs);
+  assert.equal(rows().length, 1);
+  assert.deepEqual(requests, [{
+    url: `https://api.cloudflare.com/client/v4/accounts/${alertConfig.LEAD_ALERT_ACCOUNT_ID}/email/sending/send`,
+    redirect: 'manual'
+  }]);
+  assert.deepEqual(warn.mock.calls.map(call => call.arguments), [['modulith_lead_alert_failed', 'api_redirect']]);
 });
 
 test('a read-only diagnostic probe reports mail settings without changing readiness or contacting a provider', async t => {
