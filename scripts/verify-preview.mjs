@@ -284,6 +284,13 @@ async function verifyCaptureRetry(page) {
   assert.equal(posts[0].attempt_id, posts[1].attempt_id);
   assert.equal(posts[1].brief.program.bedrooms, 1);
   assert.equal(posts[1].consent.authorized, true);
+  const homeLink = page.getByRole('link', { name: 'Volver al inicio' });
+  assert.equal(await homeLink.getAttribute('href'), '/');
+  await homeLink.press('Enter');
+  await page.waitForURL(`${base}/`);
+  assert.equal(await page.locator('#hero-title').isVisible(), true);
+  assert.ok(await page.evaluate(() => scrollY < 2));
+  assert.equal(posts.length, 2, 'Returning home must not submit another request');
 }
 
 try {
@@ -425,8 +432,13 @@ try {
   assert.match(await missing.text(), /href="\/">Volver al inicio/);
   const disabledContact = await page.request.post(`${base}/api/contacto/`, { data: {} });
   assert.equal(disabledContact.ok(), false);
-  await verifyCaptureRetry(page);
   await page.close();
+  for (const width of [390, 1440]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
+    await verifyCaptureRetry(await context.newPage());
+    await context.close();
+    console.log(`OK Lead receipt and return to homepage @ ${width}px`);
+  }
   const noJS = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const staticPage = await noJS.newPage();
   await staticPage.goto(`${base}/preview/editorial/tranquilidad/`);

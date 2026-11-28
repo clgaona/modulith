@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "source": "creative-sprint/round-1/prototype",
   "sourceHtmlSha256": "a27e4948e4e390f07195b0f98a17a9c5bf3068551e26d584f0485402fb344d8a",
-  "bodySha256": "2f32f041af305e2d2ebe9a7ff43183277c697c3966f3d4183dcb5ac31282830f",
+  "bodySha256": "b89a3a2bcb6cd9b8b198d4f413c4d07c96f87efc66704a856afeb36b48d75a99",
   "revision": {
     "date": "2026-11-24",
     "baseCommit": "d8fd2ec",
@@ -69,8 +69,8 @@
     },
     {
       "path": "quiz.css",
-      "bytes": 22271,
-      "sha256": "bb9990bba0f63133d3a6affda27d4146598c7d041714284bd72bef8590b014fb"
+      "bytes": 22381,
+      "sha256": "93a7109575ee5047bf78bdaeb609df639eba136eafa81be73f52bc1a7f5d78d7"
     },
     {
       "path": "faq.css",

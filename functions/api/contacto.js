@@ -1,5 +1,6 @@
 import '../../public/quiz-domain.js';
 import { saveLead, storageReady } from '../../lib/leads/d1.js';
+import { sendLeadAlert } from '../../lib/leads/email-alert.js';
 
 const domain = globalThis.ModulithQuizDomain;
 const maxBytes = 16384;
@@ -167,7 +168,8 @@ async function verifyTurnstile(env, token, hostname, config, requestUpstream) {
     : result.hostname === hostname && result.action === 'project_lead';
 }
 
-export async function onRequest({ request, env, requestUpstream = fetch }) {
+export async function onRequest(context) {
+  const { request, env, requestUpstream = fetch } = context;
   if (!['GET', 'POST'].includes(request.method)) return error(405, 'method', { Allow: 'GET, POST' });
   const url = new URL(request.url);
   try {
@@ -194,6 +196,15 @@ export async function onRequest({ request, env, requestUpstream = fetch }) {
     if (!await verifyTurnstile(env, body.turnstile_token, url.hostname, config, requestUpstream)) return error(403, 'verification');
     const result = await saveLead(env.LEADS_DB, config.environment, record, await sha256(JSON.stringify(record)));
     if (result.ok === true && result.status === 'received' && result.reference === record.id) {
+      if (result.inserted && config.environment === 'production') {
+        try {
+          context.waitUntil?.(sendLeadAlert(env, {
+            id: result.reference, collection: record.brief.collection_name, receivedAt: result.receivedAt
+          }, requestUpstream));
+        } catch {
+          console.warn('modulith_lead_alert_failed', 'schedule_failed');
+        }
+      }
       return json(200, { ok: true, status: 'received', reference: record.id });
     }
     if (result.code === 'conflict') return error(409, 'conflict');

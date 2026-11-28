@@ -10,6 +10,8 @@ const origin = 'http://127.0.0.1:8788';
 const productionOrigin = 'https://modulith.com.co';
 const dummyToken = 'XXXX.DUMMY.TOKEN.XXXX';
 const siteverify = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
+const alertConfig = { LEAD_ALERT_ACCOUNT_ID: '1'.repeat(32), LEAD_ALERT_API_TOKEN: 'synthetic-alert-token' };
+const alertRecipient = 'constructora.veta@gmail.com';
 const html = '<h1>Política de Tratamiento de Datos Personales</h1>';
 const migration = readFileSync('migrations/0001_lead_capture.sql', 'utf8');
 const hash = text => createHash('sha256').update(text).digest('hex');
@@ -58,12 +60,12 @@ const verifyProduction = (url, request) => {
 const get = (env, host = origin, query = '', headers) => onRequest({
   request: new Request(host + '/api/contacto' + query, { headers }), env, requestUpstream: unexpected
 });
-const submit = (body, env, { host = origin, requestOrigin = host, upstream = verifyLocal } = {}) => onRequest({
+const submit = (body, env, { host = origin, requestOrigin = host, upstream = verifyLocal, waitUntil } = {}) => onRequest({
   request: new Request(host + '/api/contacto', {
     method: 'POST', headers: { Origin: requestOrigin, 'Content-Type': 'application/json' },
     body: typeof body === 'string' ? body : JSON.stringify(body)
   }),
-  env, requestUpstream: upstream
+  env, requestUpstream: upstream, waitUntil
 });
 
 function database(t, environment = 'test', { migrate = true } = {}) {
@@ -73,12 +75,17 @@ function database(t, environment = 'test', { migrate = true } = {}) {
     sqlite.exec(migration);
     if (environment) sqlite.prepare('INSERT INTO lead_storage VALUES (1, ?)').run(environment);
   }
+  const totalChanges = sqlite.prepare('SELECT total_changes() AS count');
   // Execute the real SQL with SQLite, including rollback semantics of D1 batch().
   const db = {
     prepare: sql => ({
       bind: (...args) => ({
         first: async () => sqlite.prepare(sql).get(...args) ?? null,
-        all: () => ({ success: true, results: sqlite.prepare(sql).all(...args) })
+        all: () => {
+          const before = totalChanges.get().count;
+          const results = sqlite.prepare(sql).all(...args);
+          return { success: true, results, meta: { changes: totalChanges.get().count - before } };
+        }
       })
     }),
     async batch(statements) {
@@ -311,6 +318,95 @@ test('concurrent identical retries share a receipt, while a competing payload wi
   assert.equal(rows().length, 2);
   assert.deepEqual(await race.find(response => response.status === 409).json(), { ok: false, code: 'conflict' });
   assert.equal(rows().find(row => row.id === outgoing.attempt_id).policy_version, 'synthetic-test');
+});
+
+test('a committed new lead schedules one private alert without delaying receipts for concurrent retries', { timeout: 8000 }, async t => {
+  const { db, rows } = database(t, 'production');
+  const env = production(db, html, alertConfig);
+  const outgoing = payload({ version: 'v1', token: 'fixture-token' });
+  const jobs = [];
+  const notifications = [];
+  const pendingMail = Promise.withResolvers();
+  const options = {
+    host: productionOrigin,
+    waitUntil: job => jobs.push(job),
+    upstream: (url, request) => {
+      if (url === siteverify) return verifyProduction(url, request);
+      notifications.push({ url, request, rowAtSend: rows()[0] });
+      return pendingMail.promise;
+    }
+  };
+  const responses = await Promise.all(Array.from({ length: 8 }, () => submit(outgoing, env, options)));
+  for (const response of responses) {
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ok: true, status: 'received', reference: outgoing.attempt_id });
+  }
+  assert.equal(rows().length, 1);
+  assert.equal(jobs.length, 1);
+  assert.equal(notifications.length, 1);
+  const [{ url, request, rowAtSend }] = notifications;
+  assert.equal(rowAtSend.id, outgoing.attempt_id);
+  assert.equal(url, `https://api.cloudflare.com/client/v4/accounts/${alertConfig.LEAD_ALERT_ACCOUNT_ID}/email/sending/send`);
+  assert.equal(request.method, 'POST');
+  assert.equal(request.redirect, 'error');
+  assert.equal(request.headers.Authorization, `Bearer ${alertConfig.LEAD_ALERT_API_TOKEN}`);
+  assert.deepEqual(JSON.parse(request.body), {
+    from: 'avisos@modulith.com.co', to: alertRecipient, subject: 'Modulith · Nueva solicitud de vivienda',
+    text: `Se registró una nueva solicitud de vivienda.\n\nFecha (UTC): ${rowAtSend.received_at}\nColección: Modulith Insignia\nIdentificador: ${outgoing.attempt_id}`
+  });
+  pendingMail.resolve(Response.json({ success: true, result: { delivered: [], queued: [alertRecipient] } }));
+  await Promise.all(jobs);
+  const conflict = await submit({ ...outgoing, contact: { ...outgoing.contact, name: 'Prueba Distinta' } }, env, options);
+  assert.equal(conflict.status, 409);
+  assert.equal(notifications.length, 1);
+});
+
+test('mail errors and suppressed delivery preserve the stored lead and emit only fixed log codes', async t => {
+  const { db, rows } = database(t, 'production');
+  const env = production(db, html, alertConfig);
+  const warn = t.mock.method(console, 'warn', () => {});
+  const jobs = [];
+  let attempts = 0;
+  const options = {
+    host: productionOrigin, waitUntil: job => jobs.push(job),
+    upstream: (url, request) => {
+      if (url === siteverify) return verifyProduction(url, request);
+      attempts++;
+      if (attempts === 1) throw new Error(`Sensitive upstream error ${contact.email}`);
+      return Response.json({ success: true, result: { suppressed_recipients: [alertRecipient] } });
+    }
+  };
+  const first = payload({ version: 'v1', token: 'fixture-token' });
+  for (const outgoing of [first, first, payload({ version: 'v1', token: 'fixture-token' })]) {
+    const response = await submit(outgoing, env, options);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ok: true, status: 'received', reference: outgoing.attempt_id });
+  }
+  await Promise.all(jobs);
+  assert.equal(rows().length, 2);
+  assert.equal(attempts, 2);
+  assert.deepEqual(warn.mock.calls.map(call => call.arguments), [
+    ['modulith_lead_alert_failed', 'request_failed'], ['modulith_lead_alert_failed', 'delivery_rejected']
+  ]);
+});
+
+test('a rollback or a local test submission never schedules an alert', async t => {
+  const live = database(t, 'production');
+  const brokenBatch = {
+    ...live.db,
+    batch: ([write]) => live.db.batch([write, live.db.prepare('SELECT * FROM nonexistent_table').bind()])
+  };
+  const jobs = [];
+  const waitUntil = job => jobs.push(job);
+  const failed = await submit(payload({ version: 'v1', token: 'fixture-token' }), production(brokenBatch, html, alertConfig), {
+    host: productionOrigin, upstream: verifyProduction, waitUntil
+  });
+  assert.equal(failed.status, 503);
+  assert.equal(live.rows().length, 0);
+  const local = database(t);
+  assert.equal((await submit(payload(), envFor(local.db, alertConfig), { waitUntil })).status, 200);
+  assert.equal(local.rows().length, 1);
+  assert.equal(jobs.length, 0);
 });
 
 test('contact limit applies atomically across concurrent submissions, preserving retries and conflicts', async t => {
