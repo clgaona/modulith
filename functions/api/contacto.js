@@ -1,6 +1,6 @@
 import '../../public/quiz-domain.js';
 import { saveLead, storageReady } from '../../lib/leads/d1.js';
-import { sendLeadAlert } from '../../lib/leads/email-alert.js';
+import { leadAlertConfigurationIssue, sendLeadAlert } from '../../lib/leads/email-alert.js';
 
 const domain = globalThis.ModulithQuizDomain;
 const maxBytes = 16384;
@@ -172,17 +172,21 @@ export async function onRequest(context) {
   const { request, env, requestUpstream = fetch } = context;
   if (!['GET', 'POST'].includes(request.method)) return error(405, 'method', { Allow: 'GET, POST' });
   const url = new URL(request.url);
+  const diagnostic = request.headers.get('X-Modulith-Diagnostic') === '1';
   try {
     const config = await configuration(env, url);
     if (typeof config === 'string') {
       // Only an explicit readiness probe logs the fixed reason to the private runtime log.
-      if (request.method === 'GET' && request.headers.get('X-Modulith-Diagnostic') === '1') {
+      if (request.method === 'GET' && diagnostic) {
         console.warn('modulith_contacto_disabled', config);
       }
       return error(503, 'disabled');
     }
     if (request.method === 'GET') {
       if (!await storageReady(env.LEADS_DB, config.environment)) return error(503, 'unavailable');
+      if (diagnostic && config.environment === 'production') {
+        console.info('modulith_lead_alert_trace', leadAlertConfigurationIssue(env) ?? 'config_present');
+      }
       return json(200, { ok: true, status: 'ready', policy_version: config.policy_version, sitekey: config.sitekey });
     }
     if (request.headers.get('Origin') !== url.origin) return error(403, 'origin');
@@ -196,13 +200,21 @@ export async function onRequest(context) {
     if (!await verifyTurnstile(env, body.turnstile_token, url.hostname, config, requestUpstream)) return error(403, 'verification');
     const result = await saveLead(env.LEADS_DB, config.environment, record, await sha256(JSON.stringify(record)));
     if (result.ok === true && result.status === 'received' && result.reference === record.id) {
-      if (result.inserted && config.environment === 'production') {
-        try {
-          context.waitUntil?.(sendLeadAlert(env, {
-            id: result.reference, collection: record.brief.collection_name, receivedAt: result.receivedAt
-          }, requestUpstream));
-        } catch {
-          console.warn('modulith_lead_alert_failed', 'schedule_failed');
+      if (config.environment === 'production') {
+        if (result.writeChanges === 1 && typeof context.waitUntil === 'function') {
+          if (diagnostic) console.info('modulith_lead_alert_trace', 'insert_confirmed');
+          try {
+            context.waitUntil(sendLeadAlert(env, {
+              id: result.reference, collection: record.brief.collection_name, receivedAt: result.receivedAt
+            }, requestUpstream, diagnostic));
+          } catch {
+            console.warn('modulith_lead_alert_failed', 'schedule_failed');
+          }
+        } else if (diagnostic) {
+          const reason = result.writeChanges === 1 ? 'wait_until_missing'
+            : result.writeChanges === 0 ? 'duplicate_uuid'
+            : 'insert_metadata_unexpected';
+          console.info('modulith_lead_alert_trace', reason);
         }
       }
       return json(200, { ok: true, status: 'received', reference: record.id });

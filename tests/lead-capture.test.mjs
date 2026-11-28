@@ -60,9 +60,9 @@ const verifyProduction = (url, request) => {
 const get = (env, host = origin, query = '', headers) => onRequest({
   request: new Request(host + '/api/contacto' + query, { headers }), env, requestUpstream: unexpected
 });
-const submit = (body, env, { host = origin, requestOrigin = host, upstream = verifyLocal, waitUntil } = {}) => onRequest({
+const submit = (body, env, { host = origin, requestOrigin = host, upstream = verifyLocal, waitUntil, diagnostic } = {}) => onRequest({
   request: new Request(host + '/api/contacto', {
-    method: 'POST', headers: { Origin: requestOrigin, 'Content-Type': 'application/json' },
+    method: 'POST', headers: { Origin: requestOrigin, 'Content-Type': 'application/json', ...(diagnostic ? { 'X-Modulith-Diagnostic': '1' } : {}) },
     body: typeof body === 'string' ? body : JSON.stringify(body)
   }),
   env, requestUpstream: upstream, waitUntil
@@ -126,6 +126,7 @@ test('explicit probes log only the first fixed rejection code without changing t
   const local = envFor(db);
   const diagnostic = { 'X-Modulith-Diagnostic': '1' };
   const warn = t.mock.method(console, 'warn', () => {});
+  const trace = t.mock.method(console, 'info', () => {});
   const cases = [
     ['invalid_site_key', { ...live, TURNSTILE_SITE_KEY: 'invalid value' }],
     ['missing_secret_key', { ...live, TURNSTILE_SECRET_KEY: '' }],
@@ -168,6 +169,7 @@ test('explicit probes log only the first fixed rejection code without changing t
   });
   assert.equal(submitted.status, 200);
   assert.equal(warn.mock.callCount(), 0);
+  assert.deepEqual(trace.mock.calls.map(call => call.arguments), [['modulith_lead_alert_trace', 'missing_account_id']]);
 });
 
 test('readiness checks the migration and environment without writing or returning any lead data', async t => {
@@ -327,8 +329,9 @@ test('a committed new lead schedules one private alert without delaying receipts
   const jobs = [];
   const notifications = [];
   const pendingMail = Promise.withResolvers();
+  const trace = t.mock.method(console, 'info', () => {});
   const options = {
-    host: productionOrigin,
+    host: productionOrigin, diagnostic: true,
     waitUntil: job => jobs.push(job),
     upstream: (url, request) => {
       if (url === siteverify) return verifyProduction(url, request);
@@ -359,6 +362,9 @@ test('a committed new lead schedules one private alert without delaying receipts
   const conflict = await submit({ ...outgoing, contact: { ...outgoing.contact, name: 'Prueba Distinta' } }, env, options);
   assert.equal(conflict.status, 409);
   assert.equal(notifications.length, 1);
+  const stages = trace.mock.calls.map(call => call.arguments[1]);
+  assert.equal(stages.filter(stage => stage === 'duplicate_uuid').length, 7);
+  assert.deepEqual(stages.filter(stage => stage !== 'duplicate_uuid'), ['insert_confirmed', 'api_attempt_started', 'api_queued']);
 });
 
 test('mail errors and suppressed delivery preserve the stored lead and emit only fixed log codes', async t => {
@@ -386,7 +392,74 @@ test('mail errors and suppressed delivery preserve the stored lead and emit only
   assert.equal(rows().length, 2);
   assert.equal(attempts, 2);
   assert.deepEqual(warn.mock.calls.map(call => call.arguments), [
-    ['modulith_lead_alert_failed', 'request_failed'], ['modulith_lead_alert_failed', 'delivery_rejected']
+    ['modulith_lead_alert_failed', 'request_failed'], ['modulith_lead_alert_failed', 'recipient_suppressed']
+  ]);
+});
+
+test('a read-only diagnostic probe reports mail settings without changing readiness or contacting a provider', async t => {
+  const { db, rows } = database(t, 'production');
+  const trace = t.mock.method(console, 'info', () => {});
+  const live = production(db, html, alertConfig);
+  const expected = await (await get(live, productionOrigin)).json();
+  assert.equal(expected.status, 'ready');
+  assert.equal(trace.mock.calls.length, 0);
+  for (const env of [live, { ...live, LEAD_ALERT_ACCOUNT_ID: undefined },
+    { ...live, LEAD_ALERT_ACCOUNT_ID: 'invalid' }, { ...live, LEAD_ALERT_API_TOKEN: undefined }]) {
+    const response = await get(env, productionOrigin, '', { 'X-Modulith-Diagnostic': '1' });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), expected);
+  }
+  assert.equal(rows().length, 0);
+  assert.deepEqual(trace.mock.calls.map(call => call.arguments), [
+    ['modulith_lead_alert_trace', 'config_present'], ['modulith_lead_alert_trace', 'missing_account_id'],
+    ['modulith_lead_alert_trace', 'invalid_account_id'], ['modulith_lead_alert_trace', 'missing_api_token']
+  ]);
+});
+
+test('provider codes distinguish authentication, payload and service rejection without exposing response details', async t => {
+  const { db, rows } = database(t, 'production');
+  const env = production(db, html, alertConfig);
+  const warn = t.mock.method(console, 'warn', () => {});
+  for (const [status, code] of [[401, 10101], [400, 10001], [403, 10208]]) {
+    const jobs = [];
+    const outgoing = payload({ version: 'v1', token: 'fixture-token' });
+    const response = await submit(outgoing, env, {
+      host: productionOrigin, waitUntil: job => jobs.push(job),
+      upstream: (url, request) => url === siteverify ? verifyProduction(url, request) : Response.json({
+        success: false, errors: [{ code, message: contact.email }], token: alertConfig.LEAD_ALERT_API_TOKEN
+      }, { status })
+    });
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ok: true, status: 'received', reference: outgoing.attempt_id });
+    await Promise.all(jobs);
+  }
+  assert.equal(rows().length, 3);
+  assert.deepEqual(warn.mock.calls.map(call => call.arguments), [
+    ['modulith_lead_alert_failed', 'api_invalid_token'], ['modulith_lead_alert_failed', 'api_invalid_payload'],
+    ['modulith_lead_alert_failed', 'api_recipient_restricted']
+  ]);
+});
+
+test('the private trace distinguishes a missing scheduler from an unconfirmed insert', async t => {
+  const { db, rows } = database(t, 'production');
+  const trace = t.mock.method(console, 'info', () => {});
+  const jobs = [];
+  const missingMetadata = {
+    ...db,
+    async batch(statements) {
+      const [write, lookup] = await db.batch(statements);
+      return [{ ...write, meta: undefined }, lookup];
+    }
+  };
+  const options = { host: productionOrigin, upstream: verifyProduction, diagnostic: true };
+  const submitLive = (storage, submitOptions) => submit(payload({ version: 'v1', token: 'fixture-token' }),
+    production(storage, html, alertConfig), submitOptions);
+  assert.equal((await submitLive(db, options)).status, 200);
+  assert.equal((await submitLive(missingMetadata, { ...options, waitUntil: job => jobs.push(job) })).status, 200);
+  assert.equal(rows().length, 2);
+  assert.equal(jobs.length, 0);
+  assert.deepEqual(trace.mock.calls.map(call => call.arguments), [
+    ['modulith_lead_alert_trace', 'wait_until_missing'], ['modulith_lead_alert_trace', 'insert_metadata_unexpected']
   ]);
 });
 
