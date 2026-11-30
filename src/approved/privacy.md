@@ -16,7 +16,7 @@ MODULITH S.A.S., identificada con NIT **900723127-4**, domiciliada en Medellín,
 - Dirección: Carrera 76 No. 53-90, Medellín, Antioquia, Colombia.
 - Correo de privacidad: [constructora.veta@gmail.com](mailto:constructora.veta@gmail.com).
 - Teléfono de privacidad: [+57 310 396 4260](tel:+573103964260).
-- WhatsApp comercial: [+57 323 566 0416](https://wa.me/573235660416), para consultas y seguimiento de proyectos.
+- WhatsApp comercial: [+57 312 840 8821](https://wa.me/573128408821), para consultas y seguimiento de proyectos.
 - Sitio web: [https://modulith.com.co](https://modulith.com.co).
 
 ## 2. Objetivo y alcance

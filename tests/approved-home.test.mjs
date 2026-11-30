@@ -203,7 +203,7 @@ test('the revised policy preserves all sections, confirmed decisions and consist
   assert.doesNotMatch(privacy, /Constructora Veta/i);
   assert.equal((privacy.match(/href="mailto:constructora\.veta@gmail\.com"/g) || []).length, 2);
   assert.equal((privacy.match(/href="tel:\+573103964260"/g) || []).length, 2);
-  assert.match(privacy, /WhatsApp comercial: <a href="https:\/\/wa\.me\/573235660416">\+57 323 566 0416<\/a>/);
+  assert.match(privacy, /WhatsApp comercial: <a href="https:\/\/wa\.me\/573128408821">\+57 312 840 8821<\/a>/);
   assert.match(privacy, /href="https:\/\/modulith\.com\.co\/privacidad\/"/);
   assert.match(privacy, /name="robots" content="noindex, nofollow"/);
   assert.doesNotMatch(privacy, /<script\b|<iframe\b/);

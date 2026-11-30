@@ -48,3 +48,9 @@ Se conserva Astro **7.3.6**, `output: 'static'`, sin adaptador, Workers ni Funct
 Todas las paginas mantienen `noindex, nofollow` temporal. El homepage lo define en `ApprovedLayout.astro`; las variantes historicas y el 404 en `BaseLayout.astro`. Ver [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) antes de autorizar un lanzamiento indexable.
 
 La rama local `codex/backup-published-2026-10-18` conserva el commit anterior a la sincronizacion. Esta entrega prepara un commit local en `main`; no realiza push ni publica cambios en Cloudflare.
+
+## Actualización del WhatsApp comercial
+
+El número comercial es **+57 312 840 8821**. Los enlaces públicos apuntan a [WhatsApp de Modulith](https://wa.me/573128408821). La constancia de privacidad firmada el 26 de noviembre de 2026 conserva el número anterior como evidencia. El PDF se mantiene intacto en `docs/internal/privacidad/`, fuera de Git y del sitio publicado.
+
+Coordina la publicación de `/privacidad/` con la huella del nuevo HTML en `LEADS_POLICY_SHA256`. La captación se bloquea si la huella configurada y el HTML publicado difieren. Sigue el procedimiento de verificación de [despliegue](docs/DEPLOYMENT.md).

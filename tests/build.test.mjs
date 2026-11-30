@@ -50,7 +50,7 @@ test('comparison page links to every variant and the Home links have real local 
 
 test('every commercial contact action links directly to WhatsApp', () => {
   const filters = ['Conversemos sobre tu proyecto', 'Hablemos'];
-  const expected = 'https://wa.me/573235660416?text=Hola%2C%20quiero%20hablar%20sobre%20mi%20proyecto%20de%20vivienda%20con%20Modulith';
+  const expected = 'https://wa.me/573128408821?text=Hola%2C%20quiero%20hablar%20sobre%20mi%20proyecto%20de%20vivienda%20con%20Modulith';
   function verify(html, count) {
     const actions = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)]
       .filter(([, , content]) => filters.includes(content.replace(/<[^>]*>|↗/g, '').trim()));

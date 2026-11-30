@@ -17,7 +17,8 @@ const collections = [
   { id: 'signature', slug: 'insignia', name: 'Modulith Insignia', title: 'INSIGNIA', bedrooms: 3, image: 'insignia-dollhouse-v2', investment: '$1.150.000.000*' },
   { id: 'custom', slug: 'a-tu-medida', name: 'A tu medida', title: 'A TU MEDIDA', image: 'modulith-a-tu-medida-final', investment: 'Por estimar' },
 ];
-const whatsappURL = 'https://wa.me/573235660416?text=Hola%2C%20quiero%20hablar%20sobre%20mi%20proyecto%20de%20vivienda%20con%20Modulith';
+const whatsappNumberURL = 'https://wa.me/573128408821';
+const whatsappURL = `${whatsappNumberURL}?text=Hola%2C%20quiero%20hablar%20sobre%20mi%20proyecto%20de%20vivienda%20con%20Modulith`;
 const report = { base, checked: [], home: [], collections: [], staticOnly: false, noJS: false, issues: [] };
 
 async function verifyApprovedQuiz(page, collection, width) {
@@ -208,6 +209,26 @@ async function verifyCollectionCards(page, width) {
     style: '.skip-link:not(:focus) { visibility: hidden !important; }'
   });
   report.collections.push({ width, columns, images: 4 });
+}
+
+async function verifyWhatsAppNavigation(page, width) {
+  await page.context().route('https://wa.me/**', route => route.fulfill({ body: 'WhatsApp navigation intercepted' }));
+  for (const { path, selector, url = whatsappURL } of [
+    { path: '/', selector: '.hero-actions .action-primary' },
+    { path: '/', selector: '#conversemos .closing-action' },
+    { path: '/', selector: '#footer .footer-contact a' },
+    { path: '/privacidad/', selector: '.policy-content a[href^="https://wa.me/"]', url: whatsappNumberURL },
+    { path: '/preview/editorial/claridad/', selector: '.hero-actions .button-primary' },
+  ]) {
+    await page.goto(`${base}${path}`);
+    const link = page.locator(selector);
+    const [request] = await Promise.all([
+      page.waitForRequest(request => new URL(request.url()).hostname === 'wa.me'),
+      width <= 700 ? link.tap() : link.click(),
+    ]);
+    assert.equal(request.url(), url);
+    await page.waitForURL(url);
+  }
 }
 
 async function verifyCaptureRetry(page) {
@@ -434,10 +455,12 @@ try {
   assert.equal(disabledContact.ok(), false);
   await page.close();
   for (const width of [390, 1440]) {
-    const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
-    await verifyCaptureRetry(await context.newPage());
+    const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce', hasTouch: width <= 700 });
+    const interactionPage = await context.newPage();
+    await verifyCaptureRetry(interactionPage);
+    await verifyWhatsAppNavigation(interactionPage, width);
     await context.close();
-    console.log(`OK Lead receipt and return to homepage @ ${width}px`);
+    console.log(`OK WhatsApp navigation, lead receipt and return to homepage @ ${width}px`);
   }
   const noJS = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const staticPage = await noJS.newPage();

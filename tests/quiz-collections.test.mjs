@@ -23,7 +23,7 @@ const syntheticContact = { name: 'Prueba Sintetica', email: 'prueba@example.com'
 test('only the quiz and the commercial contact links alter the approved page', () => {
   const body = read('src/approved/home.html').replace(/\r\n/g, '\n');
   const outside = body.slice(0, body.indexOf('<section id="empieza"')) + body.slice(body.indexOf('<section id="preguntas"'));
-  const withoutWhatsApp = outside.replace(/href="https:\/\/wa\.me\/573235660416\?text=[^"]+"/g, 'href="/contacto/"');
+  const withoutWhatsApp = outside.replace(/href="https:\/\/wa\.me\/573128408821\?text=[^"]+"/g, 'href="/contacto/"');
   assert.equal(hash(withoutWhatsApp), 'f3cb639eb7ccef563479869f4d02624607da163af9a7dc472c74423fc38607dd');
   const cards = body.slice(body.indexOf('id="quiz-application"'), body.indexOf('<form id="quiz-questions"'));
   assert.equal(hash(cards), '346f1be98ba63e892bb2a30e906d434311e8ce41e4b20db7144dcb448dbe36e1');
