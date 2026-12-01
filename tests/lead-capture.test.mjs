@@ -322,6 +322,45 @@ test('concurrent identical retries share a receipt, while a competing payload wi
   assert.equal(rows().find(row => row.id === outgoing.attempt_id).policy_version, 'synthetic-test');
 });
 
+test('the 1.2 rollout rejects stale consent and preserves the existing 1.1 evidence', async t => {
+  const { db, rows } = database(t, 'production');
+  const previous = readFileSync('docs/privacy-history/1.1/index.html', 'utf8');
+  const current = readFileSync('dist/privacidad/index.html', 'utf8');
+  const options = { host: productionOrigin, upstream: verifyProduction };
+  const before = production(db, previous, { LEADS_POLICY_VERSION: '1.1' });
+  const after = production(db, current, { LEADS_POLICY_VERSION: '1.2' });
+  const stale = payload({ version: '1.1', token: 'fixture-token' });
+
+  assert.equal((await submit(stale, before, options)).status, 200);
+  const [historicalLead] = rows();
+  assert.equal(historicalLead.policy_sha256, hash(previous));
+  assert.equal((await (await get(after, productionOrigin)).json()).policy_version, '1.2');
+  assert.equal((await submit(stale, after, { ...options, upstream: unexpected })).status, 400);
+  assert.deepEqual(rows(), [historicalLead]);
+
+  const accepted = payload({ version: '1.2', token: 'fixture-token' });
+  assert.equal((await submit(accepted, after, options)).status, 200);
+  assert.equal(rows().length, 2);
+  assert.deepEqual(rows().find(row => row.id === stale.attempt_id), historicalLead);
+  const newLead = rows().find(row => row.id === accepted.attempt_id);
+  assert.equal(newLead.policy_version, '1.2');
+  assert.equal(newLead.policy_sha256, hash(current));
+});
+
+test('the local synthetic flow accepts consent and records the hash of the new build', async t => {
+  const { db, rows } = database(t);
+  const current = readFileSync('dist/privacidad/index.html', 'utf8');
+  const env = envFor(db, { ASSETS: assets(current) });
+  const configuration = await (await get(env)).json();
+  assert.equal(configuration.policy_version, 'synthetic-test');
+  const outgoing = payload({ version: configuration.policy_version });
+  assert.equal((await submit(outgoing, env)).status, 200);
+  const [lead] = rows();
+  assert.equal(lead.consent_authorized, 1);
+  assert.equal(lead.policy_version, 'synthetic-test');
+  assert.equal(lead.policy_sha256, hash(current));
+});
+
 test('a committed new lead schedules one private alert without delaying receipts for concurrent retries', { timeout: 8000 }, async t => {
   const { db, rows } = database(t, 'production');
   const env = production(db, html, alertConfig);

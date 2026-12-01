@@ -250,7 +250,7 @@ async function verifyCaptureRetry(page) {
   await page.route('**/api/contacto', async route => {
     if (route.request().method() === 'GET') {
       configurationChecks++;
-      return route.fulfill({ json: { ok: true, status: 'ready', sitekey: 'fixture-sitekey', policy_version: 'synthetic-test' } });
+      return route.fulfill({ json: { ok: true, status: 'ready', sitekey: 'fixture-sitekey', policy_version: '1.2' } });
     }
     const payload = route.request().postDataJSON();
     posts.push(payload);
@@ -305,6 +305,7 @@ async function verifyCaptureRetry(page) {
   assert.equal(posts[0].attempt_id, posts[1].attempt_id);
   assert.equal(posts[1].brief.program.bedrooms, 1);
   assert.equal(posts[1].consent.authorized, true);
+  assert.equal(posts[1].consent.version, '1.2');
   const homeLink = page.getByRole('link', { name: 'Volver al inicio' });
   assert.equal(await homeLink.getAttribute('href'), '/');
   await homeLink.press('Enter');
@@ -470,6 +471,21 @@ try {
   assert.equal(await staticPage.locator('.mobile-menu nav').isVisible(), true);
   await staticPage.locator('.mobile-menu a[href="#servicios"]').click();
   assert.ok(staticPage.url().endsWith('#servicios'));
+  for (const [path, label, heading] of [
+    ['/privacidad/', 'Política de privacidad', 'Política de Tratamiento de Datos Personales'],
+    ['/terminos-y-condiciones/', 'Términos y condiciones', 'Términos y condiciones'],
+    ['/eliminacion-de-datos/', 'Eliminación de datos', 'Eliminación de datos personales']
+  ]) {
+    await staticPage.goto(base);
+    const link = staticPage.locator('.site-footer').getByRole('link', { name: label, exact: true });
+    assert.equal(await link.isVisible(), true);
+    await link.click();
+    assert.equal(new URL(staticPage.url()).pathname, path);
+    assert.equal(await staticPage.getByRole('heading', { name: heading, level: 1, exact: true }).isVisible(), true);
+    assert.equal(await staticPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, path);
+  }
+  await staticPage.getByRole('link', { name: 'Política de Tratamiento de Datos Personales', exact: true }).last().click();
+  assert.equal(new URL(staticPage.url()).pathname, '/privacidad/');
   report.noJS = true;
   await noJS.close();
   assert.deepEqual(report.issues, [], 'Accessibility violations: see artifacts/preview-report.json');

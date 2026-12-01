@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
 
@@ -64,6 +65,64 @@ test('every commercial contact action links directly to WhatsApp', () => {
   verify(read('index.html'), 3);
   for (const direction of directions) for (const headline of headlines) {
     verify(read(`preview/${direction}/${headline}/index.html`), 1);
+  }
+});
+
+test('the legal documents render with separate canonicals, policy links and no scripts', () => {
+  for (const [slug, title] of [
+    ['terminos-y-condiciones', 'Términos y condiciones'],
+    ['eliminacion-de-datos', 'Eliminación de datos personales']
+  ]) {
+    const html = read(`${slug}/index.html`);
+    assert.equal(html.match(/<h1\b[^>]*>([^<]+)<\/h1>/)?.[1], title);
+    assert.ok(html.includes(`<link rel="canonical" href="https://modulith.com.co/${slug}/">`));
+    assert.match(html, /href="\/privacidad\/"/);
+    assert.doesNotMatch(html, /<script\b|<form\b/);
+  }
+});
+
+test('all three legal links appear as navigable anchors in the static homepage footer', () => {
+  const footer = read('index.html').match(/<footer\b[\s\S]*?<\/footer>/)[0];
+  for (const [path, label] of [
+    ['/privacidad/', 'Política de privacidad'],
+    ['/terminos-y-condiciones/', 'Términos y condiciones'],
+    ['/eliminacion-de-datos/', 'Eliminación de datos']
+  ]) assert.ok(footer.includes(`<a href="${path}">${label}</a>`), path);
+});
+
+test('the legal pages consistently use the corporate contact and retain the privacy phone', () => {
+  for (const slug of ['privacidad', 'terminos-y-condiciones', 'eliminacion-de-datos']) {
+    const html = read(`${slug}/index.html`);
+    assert.match(html, /href="mailto:contacto@modulith\.com\.co(?:\?[^\"]*)?"/);
+    assert.match(html, /href="tel:\+573103964260"/);
+    assert.doesNotMatch(html, /constructora\.veta@gmail\.com|(?:admin|cotizaciones)@modulith\.com\.co/i);
+  }
+});
+
+test('the current privacy HTML matches its release fingerprint and preserves the 1.1 evidence', () => {
+  const directory = 'docs/privacy-history';
+  const { current, versions } = JSON.parse(readFileSync(join(directory, 'manifest.json'), 'utf8'));
+  const privacy = read('privacidad/index.html');
+  const hash = data => createHash('sha256').update(data).digest('hex');
+  assert.equal(current.version, '1.2');
+  assert.ok(privacy.includes(`<strong>Versión ${current.version}</strong>`));
+  assert.equal(hash(privacy), current.htmlSha256);
+
+  const previous = versions['1.1'];
+  assert.equal(previous.htmlSha256, '50dcc0fa3bc2f5db7ec0105d2b525f53efe0b686bbfb86622ab9547cf85ee5be');
+  assert.equal(previous.markdownSha256, 'a07a849c841151a7a78d420d6bc957dbb3acdcf87d6a0fd05a6d8dabd2502aae');
+  const previousHTML = readFileSync(join(directory, previous.html));
+  assert.equal(hash(previousHTML), previous.htmlSha256);
+  assert.equal(hash(readFileSync(join(directory, previous.markdown))), previous.markdownSha256);
+  assert.match(previousHTML.toString('utf8'), /<strong>Versión 1\.1<\/strong>/);
+  assert.notEqual(current.htmlSha256, previous.htmlSha256);
+
+  const originals = readFileSync(join(directory, previous.markdown), 'utf8');
+  const source = readFileSync('src/approved/privacy.md', 'utf8');
+  for (const section of [10, 13]) {
+    const pattern = new RegExp(`^## ${section}\\. [\\s\\S]*?(?=^## ${section + 1}\\.)`, 'm');
+    assert.ok(originals.match(pattern), `Historical section ${section} is present`);
+    assert.equal(source.match(pattern)?.[0], originals.match(pattern)[0]);
   }
 });
 

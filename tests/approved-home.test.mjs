@@ -186,11 +186,11 @@ test('the revised policy preserves all sections, confirmed decisions and consist
   for (const [index, heading] of headings.entries()) assert.ok(heading.startsWith(`${index + 1}. `));
   for (const heading of renderedHeadings) assert.ok(privacy.includes(`href="#${heading[1]}"`));
   assert.match(privacy, /La versión 1\.0 fue aprobada el 24 de noviembre de 2026\./);
-  assert.match(privacy, /<strong>Versión 1\.1<\/strong>/);
-  assert.match(privacy, /Fecha de entrada en vigor:<\/strong> 26 de noviembre de 2026, sujeta a la publicación oficial de esta versión\./);
-  assert.match(privacy, /Fecha de aprobación:<\/strong> 26 de noviembre de 2026\./);
-  assert.match(privacy, /siempre que para entonces se haya publicado oficialmente/);
-  assert.doesNotMatch(privacy, /Pendiente de (?:aprobación|fijar)|Para aprobación interna|La versión 1\.1 queda sujeta a una nueva aprobación/i);
+  assert.match(privacy, /La versión 1\.1 fue aprobada el 26 de noviembre de 2026\./);
+  assert.match(privacy, /<strong>Versión 1\.2<\/strong>/);
+  assert.match(privacy, /Entrada en vigor:<\/strong> en la fecha de publicación oficial de esta versión, previa aprobación de MODULITH S\.A\.S\./);
+  assert.match(privacy, /Esta versión entra en vigor al publicarse oficialmente el texto aprobado/);
+  assert.doesNotMatch(privacy, /Fecha de aprobación:<\/strong>|Pendiente de (?:aprobación|fijar)|Para aprobación interna/i);
   assert.match(privacy, /<strong>Administración de MODULITH S\.A\.S\.<\/strong>/);
   assert.match(privacy, /12 meses desde la última interacción documentada relacionada con la solicitud/);
   assert.match(privacy, /la base de datos, las exportaciones, las copias administradas por MODULITH S\.A\.S\., los registros técnicos bajo su control y la evidencia de autorización/);
@@ -201,7 +201,7 @@ test('the revised policy preserves all sections, confirmed decisions and consist
   assert.match(privacy, /MODULITH S\.A\.S\./);
   assert.match(privacy, /900723127-4/);
   assert.doesNotMatch(privacy, /Constructora Veta/i);
-  assert.equal((privacy.match(/href="mailto:constructora\.veta@gmail\.com"/g) || []).length, 2);
+  assert.equal((privacy.match(/href="mailto:contacto@modulith\.com\.co"/g) || []).length, 2);
   assert.equal((privacy.match(/href="tel:\+573103964260"/g) || []).length, 2);
   assert.match(privacy, /WhatsApp comercial: <a href="https:\/\/wa\.me\/573128408821">\+57 312 840 8821<\/a>/);
   assert.match(privacy, /href="https:\/\/modulith\.com\.co\/privacidad\/"/);
@@ -209,6 +209,9 @@ test('the revised policy preserves all sections, confirmed decisions and consist
   assert.doesNotMatch(privacy, /<script\b|<iframe\b/);
   assert.match(privacy, /<ol>\s*<li>Recibir y registrar las solicitudes de los interesados/);
   assert.match(privacy, /<li>Mantener la seguridad y el funcionamiento de los sistemas/);
+  assert.match(privacy, /El agente y la atención automatizada se encuentran en desarrollo/);
+  assert.match(privacy, /Cuando se habilite el agente comercial[\s\S]+?calificar oportunidades comerciales[\s\S]+?cotizaciones preliminares[\s\S]+?derivar la conversación/);
+  assert.match(privacy, /usa Zoho Mail para gestionar el correo corporativo/);
   for (const provider of ['Cloudflare Pages', 'Cloudflare Turnstile', 'Cloudflare D1']) {
     assert.ok(privacy.includes(`<strong>${provider}:</strong>`), provider);
   }

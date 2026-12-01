@@ -1,9 +1,9 @@
 # Política de Tratamiento de Datos Personales
 
 **MODULITH S.A.S.**\
-**Versión 1.1**\
+**Versión 1.2**\
 **Fecha de elaboración de la versión inicial:** 20 de octubre de 2026\
-**Fecha de entrada en vigor:** 26 de noviembre de 2026, sujeta a la publicación oficial de esta versión.
+**Entrada en vigor:** en la fecha de publicación oficial de esta versión, previa aprobación de MODULITH S.A.S.
 
 ## 1. Responsable del tratamiento
 
@@ -14,7 +14,7 @@ MODULITH S.A.S., identificada con NIT **900723127-4**, domiciliada en Medellín,
 - Razón social: MODULITH S.A.S.
 - NIT: 900723127-4.
 - Dirección: Carrera 76 No. 53-90, Medellín, Antioquia, Colombia.
-- Correo de privacidad: [constructora.veta@gmail.com](mailto:constructora.veta@gmail.com).
+- Correo de atención comercial y privacidad: [contacto@modulith.com.co](mailto:contacto@modulith.com.co).
 - Teléfono de privacidad: [+57 310 396 4260](tel:+573103964260).
 - WhatsApp comercial: [+57 312 840 8821](https://wa.me/573128408821), para consultas y seguimiento de proyectos.
 - Sitio web: [https://modulith.com.co](https://modulith.com.co).
@@ -23,9 +23,9 @@ MODULITH S.A.S., identificada con NIT **900723127-4**, domiciliada en Medellín,
 
 Esta política informa cómo MODULITH S.A.S. recopila, utiliza, almacena, consulta, transmite y elimina los datos personales de quienes solicitan información o servicios relacionados con el diseño, coordinación, planificación y construcción de vivienda.
 
-Comprende los datos recibidos mediante el sitio web, el cuestionario interactivo, formularios de contacto, correo electrónico, WhatsApp y comunicaciones directamente relacionadas con las solicitudes de los interesados.
+Comprende los datos recibidos mediante el sitio web, el cuestionario interactivo, los formularios de contacto, el correo electrónico, WhatsApp y las comunicaciones directamente relacionadas con las solicitudes de los interesados. La atención directa está disponible por correo y WhatsApp. El sitio recibe solicitudes a través del quiz cuando el formulario está habilitado.
 
-Esta versión describe el registro y seguimiento de solicitudes que se utilizará cuando se habilite la captación mediante el sitio web.
+Esta política contempla la futura atención comercial mediante cuentas oficiales de Instagram y un agente comercial en WhatsApp e Instagram. El agente y la atención automatizada se encuentran en desarrollo.
 
 ## 3. Marco normativo
 
@@ -41,7 +41,7 @@ Según la información suministrada voluntariamente y el servicio solicitado, po
 
 **Información del proyecto:** ubicación, disponibilidad del lote, etapa de desarrollo, diseños existentes, plazos previstos, características deseadas de la vivienda, preferencias de arquitectura, materiales, espacios y prioridades del interesado.
 
-**Información de interacción:** respuestas del cuestionario, ficha del proyecto, solicitudes de contacto, comunicaciones y documentación compartida cuando corresponda.
+**Información de interacción:** respuestas del cuestionario, ficha del proyecto, solicitudes de contacto, mensajes y datos proporcionados en las conversaciones, y documentación compartida cuando corresponda. Cuando se habiliten nuevos canales de mensajería, esta información podrá incluir el identificador de la cuenta o del perfil asociado a la conversación.
 
 **Datos operativos:** identificador, fecha, estado de la solicitud y fecha de la última interacción documentada, así como evidencia de autorización y registros o señales técnicas necesarios para el funcionamiento y la seguridad de los servicios digitales. El apartado 15 describe la verificación del formulario.
 
@@ -60,13 +60,15 @@ Los datos se utilizarán para:
 7. Conservar evidencia de las autorizaciones y cumplir las obligaciones legales aplicables.
 8. Mantener la seguridad y el funcionamiento de los sistemas utilizados para gestionar las solicitudes.
 
+Cuando se habilite el agente comercial, los mensajes y datos pertinentes de las conversaciones podrán utilizarse para identificar necesidades, evaluar y calificar oportunidades comerciales, preparar estimaciones y cotizaciones preliminares relacionadas con la solicitud, y derivar la conversación a una persona de Modulith para su revisión o seguimiento.
+
 La generación y el envío automáticos de renders, plantas y presupuestos personalizados permanecen deshabilitados en el sitio web.
 
 **Los datos del cuestionario no se utilizarán para campañas publicitarias, boletines promocionales o comunicaciones comerciales ajenas a la solicitud del interesado sin la autorización adicional que corresponda.**
 
 ## 6. Elaboración de propuestas mediante inteligencia artificial
 
-El sitio web todavía no ofrece generación personalizada mediante inteligencia artificial.
+El sitio web todavía no ofrece generación personalizada mediante inteligencia artificial. Cuando se habiliten asistentes automatizados o herramientas de inteligencia artificial para la atención comercial, podrán apoyar la orientación inicial, la calificación de solicitudes y la preparación de estimaciones preliminares. La conversación podrá derivarse al personal autorizado de Modulith, que podrá revisar la información necesaria para continuar la atención.
 
 Cuando MODULITH S.A.S. habilite la generación de propuestas mediante herramientas de inteligencia artificial, las respuestas del interesado podrán utilizarse para producir imágenes arquitectónicas conceptuales, propuestas preliminares de distribución y orientaciones iniciales.
 
@@ -88,6 +90,8 @@ En el cuestionario, la autorización se otorga mediante una acción afirmativa s
 
 El usuario podrá consultar esta política antes de autorizar el tratamiento. Al registrar una solicitud, la empresa conservará la autorización afirmativa, el texto aceptado, el método de aceptación, la fecha y hora de registro y la versión y huella digital de la política publicada, vinculados al identificador de la solicitud.
 
+Antes de habilitar la atención automatizada, MODULITH S.A.S. informará los usos aplicables al canal de mensajería y definirá cómo solicitar y acreditar la autorización cuando corresponda. La autorización del cuestionario se limita a las finalidades informadas para ese formulario.
+
 La autorización podrá revocarse en los casos legalmente procedentes.
 
 ## 8. Derechos de los titulares
@@ -103,11 +107,13 @@ Las personas titulares de datos personales podrán:
 
 Estos derechos podrán ejercerse personalmente o a través de quienes estén legalmente facultados.
 
+Los mismos derechos se aplican a los datos tratados por MODULITH S.A.S. a través de WhatsApp, Instagram o sus asistentes cuando se habiliten. Para identificar tu conversación, puedes indicar el canal y el número o usuario que empleaste, siguiendo el procedimiento de los apartados 9 y 10. Consulta también las [instrucciones de eliminación de datos](/eliminacion-de-datos/).
+
 ## 9. Área responsable de atender solicitudes
 
 El área de **Administración de MODULITH S.A.S.** será la encargada de recibir y tramitar peticiones, consultas y reclamaciones relacionadas con el tratamiento de datos personales.
 
-**Correo de atención:** [constructora.veta@gmail.com](mailto:constructora.veta@gmail.com)\
+**Correo de atención:** [contacto@modulith.com.co](mailto:contacto@modulith.com.co)\
 **Teléfono de privacidad:** [+57 310 396 4260](tel:+573103964260)\
 **Dirección:** Carrera 76 No. 53-90, Medellín, Antioquia.
 
@@ -136,6 +142,10 @@ Cuando se habilite la captación, el formulario utilizará los siguientes servic
 - **Cloudflare Pages:** aloja el sitio web desarrollado con Astro. Pages Functions recibe y valida las solicitudes del formulario antes de registrarlas.
 - **Cloudflare Turnstile:** protege el formulario frente a solicitudes automatizadas. Su función y las señales técnicas que puede procesar se describen en el apartado 15.
 - **Cloudflare D1:** almacena en una base de acceso restringido los datos de contacto, las respuestas del cuestionario, la ficha del proyecto, el estado y las fechas de la solicitud y la evidencia de autorización.
+
+**Correo y mensajería:** MODULITH S.A.S. usa Zoho Mail para gestionar el correo corporativo y WhatsApp para la atención comercial directa. WhatsApp e Instagram, cuando se habilite la atención por este último, intervienen en el intercambio de mensajes a través de sus plataformas.
+
+**Almacenamiento comercial futuro:** cuando se habilite el agente, MODULITH S.A.S. podrá conservar la información comercial y los mensajes necesarios para atender, documentar y dar seguimiento a la solicitud, conforme a las finalidades de esta política y a las reglas de conservación del apartado 13. Antes de incorporar proveedores para automatizar, procesar o almacenar conversaciones, MODULITH S.A.S. revisará sus funciones, condiciones de tratamiento, seguridad, accesos y ubicaciones. La participación de proveedores de inteligencia artificial se informará según corresponda una vez se definan los servicios que se utilicen.
 
 El almacenamiento o procesamiento de estos datos puede realizarse fuera de Colombia. Antes de activar la captación, MODULITH S.A.S. verificará la jurisdicción de la base de producción y la ubicación del tratamiento, incluidas las copias de recuperación y las operaciones de Pages y Turnstile. También verificará los subencargados que intervienen, las condiciones contractuales y de confidencialidad aplicables y las garantías de seguridad. Documentará si cada flujo internacional corresponde a una transmisión o a una transferencia y aplicará las obligaciones y los acuerdos exigibles en cada caso.
 
@@ -187,10 +197,8 @@ La versión vigente estará disponible en:
 
 ## 17. Vigencia
 
-Esta política entra en vigor en la fecha indicada en el encabezado, siempre que para entonces se haya publicado oficialmente. Si la publicación se aplaza, se confirmará la fecha efectiva de entrada en vigor antes de publicar esta versión.
+Esta versión entra en vigor al publicarse oficialmente el texto aprobado por MODULITH S.A.S. Los datos de aprobación y publicación se conservarán como evidencia documental.
 
-**Fecha de aprobación:** 26 de noviembre de 2026.
-
-La versión 1.0 fue aprobada el 24 de noviembre de 2026. Esa aprobación se conserva como antecedente documental.
+La versión 1.0 fue aprobada el 24 de noviembre de 2026. La versión 1.1 fue aprobada el 26 de noviembre de 2026. Esas aprobaciones se conservan como antecedentes documentales.
 
 La vigencia de cada base de datos y sus periodos de conservación se determinarán de conformidad con las finalidades del tratamiento y las obligaciones legales aplicables.

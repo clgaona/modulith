@@ -1,0 +1,15 @@
+{
+  "current": {
+    "version": "1.2",
+    "htmlSha256": "cb66a0322d8c60c32122750defaa000df26574060ad45d13ba34a115b9bb3cfe"
+  },
+  "versions": {
+    "1.1": {
+      "markdown": "1.1/privacy.md",
+      "markdownSha256": "a07a849c841151a7a78d420d6bc957dbb3acdcf87d6a0fd05a6d8dabd2502aae",
+      "html": "1.1/index.html",
+      "htmlSha256": "50dcc0fa3bc2f5db7ec0105d2b525f53efe0b686bbfb86622ab9547cf85ee5be",
+      "origin": "Markdown y HTML de referencia de la fase 01, verificados en el checkout local antes de editar la política"
+    }
+  }
+}
