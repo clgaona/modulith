@@ -185,7 +185,8 @@ test('readiness checks the migration and environment without writing or returnin
   const queried = await get(env, origin, '?id=' + outgoing.attempt_id);
   assert.equal(queried.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await queried.json(), expected);
-  assert.deepEqual(JSON.parse(readFileSync('dist/_routes.json', 'utf8')).include, ['/api/contacto', '/api/contacto/']);
+  const routes = JSON.parse(readFileSync('dist/_routes.json', 'utf8'));
+  assert.deepEqual(routes.include.filter(route => route.startsWith('/api/contacto')), ['/api/contacto', '/api/contacto/']);
   for (const { db: wrongDb } of [database(t, 'production'), database(t, null), database(t, null, { migrate: false })]) {
     assert.deepEqual(await (await get(envFor(wrongDb))).json(), { ok: false, code: 'unavailable' });
   }

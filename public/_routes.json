@@ -1,5 +1,9 @@
 {
   "version": 1,
-  "include": ["/api/contacto", "/api/contacto/"],
+  "include": [
+    "/api/contacto", "/api/contacto/",
+    "/api/webhooks/whatsapp", "/api/webhooks/whatsapp/",
+    "/api/internal/whatsapp-outbox", "/api/internal/whatsapp-outbox/"
+  ],
   "exclude": []
 }
